@@ -1,1 +1,1 @@
-# InfraMind
+# cloudwise-agentic-payments
