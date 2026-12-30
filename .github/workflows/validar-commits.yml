@@ -1,0 +1,101 @@
+name: Validar commits
+
+on:
+  pull_request:
+    branches:
+      - develop
+      - main
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - edited
+      - ready_for_review
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: commits-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  commits:
+    name: Validar mensagens dos commits
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Conferir formato dos commits
+        shell: python
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          import json
+          import os
+          import re
+          import subprocess
+          import sys
+
+          with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as file:
+              event = json.load(file)
+
+          repository = os.environ["GH_REPO"]
+          number = event["pull_request"]["number"]
+          endpoint = (
+              f"repos/{repository}/pulls/{number}/commits?per_page=100"
+          )
+
+          result = subprocess.run(
+              ["gh", "api", "--paginate", "--slurp", endpoint],
+              check=True,
+              capture_output=True,
+              text=True,
+          )
+
+          pages = json.loads(result.stdout)
+          commits = [commit for page in pages for commit in page]
+
+          if not commits:
+              print("Não foi possível encontrar commits para validar.")
+              sys.exit(1)
+
+          # A API do GitHub retorna no máximo 250 commits por PR.
+          if len(commits) != event["pull_request"]["commits"]:
+              print("A lista recebida não contém todos os commits do PR.")
+              print("Divida o PR ou revise a estratégia de validação.")
+              sys.exit(1)
+
+          pattern = (
+              r"(feat|fix|docs|chore|refactor|test|style|perf|ci)"
+              r"\([^()\s]+\): \S.*"
+          )
+
+          invalid = []
+
+          for commit in commits:
+              sha = commit["sha"][:7]
+
+              # Commits de merge possuem mais de um pai.
+              if len(commit["parents"]) > 1:
+                  print(f"Merge ignorado: {sha}")
+                  continue
+
+              message = commit["commit"]["message"]
+              subject = message.split("\n", 1)[0]
+
+              if re.fullmatch(pattern, subject):
+                  print(f"Commit válido: {sha} — {subject}")
+              else:
+                  invalid.append(sha)
+                  print(f"Commit inválido: {sha} — {subject}")
+
+          if invalid:
+              print(f"Total de commits inválidos: {len(invalid)}")
+              print("Formato obrigatório: tipo(escopo): descrição")
+              print("Exemplo: feat(ai): integrar provedor de linguagem")
+              sys.exit(1)
+
+          print("Todos os commits avaliados seguem o padrão.")
