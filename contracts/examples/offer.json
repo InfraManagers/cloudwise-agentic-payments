@@ -1,0 +1,27 @@
+{
+  "offer_id": "ec2-16",
+  "version": 1,
+  "title": "Plano de adequação EC2 para 16 GiB de memória",
+  "provider": "AWS",
+  "category": "hosting",
+  "service": "EC2",
+  "target_configuration": {
+    "vcpu": 8,
+    "memory_gib": 16,
+    "storage_gib": 100
+  },
+  "requirements": [
+    "Validar CPU, memória e armazenamento com margem de segurança.",
+    "Confirmar compatibilidade da aplicação com a configuração proposta.",
+    "Definir janela de manutenção e procedimentos de reversão."
+  ],
+  "estimated_monthly_cost_brl_cents": 72000,
+  "payment_terms": {
+    "network": "eip155:84532",
+    "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+    "amount_units": "1000000",
+    "recipient": "0x1111111111111111111111111111111111111111"
+  },
+  "available": false,
+  "delivery_description": "Plano personalizado com configuração recomendada, economia estimada, restrições, validações e procedimentos propostos de adequação."
+}
