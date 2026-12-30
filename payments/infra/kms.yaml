@@ -1,0 +1,134 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: CloudWise testnet buyer wallet and payment signing role.
+
+Parameters:
+  OperatorRoleName:
+    Type: String
+    Description: Existing IAM role allowed to assume the payment role.
+    AllowedPattern: "[A-Za-z0-9+=,.@_-]{1,64}"
+
+Resources:
+  PaymentRole:
+    Type: AWS::IAM::Role
+    Properties:
+      Description: CloudWise testnet payment signer.
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AllowCurrentOperatorRole
+            Effect: Allow
+            Principal:
+              AWS: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:root"
+            Action: sts:AssumeRole
+            Condition:
+              ArnLike:
+                aws:PrincipalArn:
+                  - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${OperatorRoleName}"
+                  - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/*/${OperatorRoleName}"
+
+  BuyerKey:
+    Type: AWS::KMS::Key
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Description: CloudWise buyer wallet for testnet payments.
+      KeySpec: ECC_SECG_P256K1
+      KeyUsage: SIGN_VERIFY
+      Enabled: true
+      KeyPolicy:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: EnableAccountAdministration
+            Effect: Allow
+            Principal:
+              AWS: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:root"
+            Action: "kms:*"
+            Resource: "*"
+
+          - Sid: DenySigningOutsidePaymentRole
+            Effect: Deny
+            Principal:
+              AWS: "*"
+            Action: kms:Sign
+            Resource: "*"
+            Condition:
+              ArnNotEquals:
+                aws:PrincipalArn: !GetAtt PaymentRole.Arn
+      Tags:
+        - Key: Project
+          Value: CloudWise
+        - Key: Environment
+          Value: Testnet
+
+  BuyerKeyAlias:
+    Type: AWS::KMS::Alias
+    Properties:
+      AliasName: alias/cloudwise-dev-buyer
+      TargetKeyId: !Ref BuyerKey
+
+  SellerKey:
+    Type: AWS::KMS::Key
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Description: CloudWise seller wallet for receiving testnet payments.
+      KeySpec: ECC_SECG_P256K1
+      KeyUsage: SIGN_VERIFY
+      Enabled: true
+      KeyPolicy:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: EnableAccountAdministration
+            Effect: Allow
+            Principal:
+              AWS: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:root"
+            Action: "kms:*"
+            Resource: "*"
+          - Sid: DenySigningWhileReceiveOnly
+            Effect: Deny
+            Principal:
+              AWS: "*"
+            Action: kms:Sign
+            Resource: "*"
+      Tags:
+        - Key: Project
+          Value: CloudWise
+        - Key: Environment
+          Value: Testnet
+
+  SellerKeyAlias:
+    Type: AWS::KMS::Alias
+    Properties:
+      AliasName: alias/cloudwise-dev-seller
+      TargetKeyId: !Ref SellerKey
+
+  PaymentKeyPermissions:
+    Type: AWS::IAM::Policy
+    Properties:
+      PolicyName: CloudWiseBuyerKeyAccess
+      Roles:
+        - !Ref PaymentRole
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: UseBuyerSigningKey
+            Effect: Allow
+            Action:
+              - kms:Sign
+              - kms:GetPublicKey
+              - kms:DescribeKey
+            Resource: !GetAtt BuyerKey.Arn
+
+Outputs:
+  BuyerKeyArn:
+    Description: Buyer signing key ARN.
+    Value: !GetAtt BuyerKey.Arn
+
+  PaymentRoleArn:
+    Description: Role to assume before signing.
+    Value: !GetAtt PaymentRole.Arn
+
+  SellerKeyArn:
+    Description: Seller receiving wallet key ARN.
+    Value: !GetAtt SellerKey.Arn
