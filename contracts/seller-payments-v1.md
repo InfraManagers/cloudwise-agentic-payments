@@ -263,3 +263,53 @@ Alinhar com Paulo:
 
 Limites, preços e margens de capacidade serão definidos no catálogo
 e nas políticas de demonstração.
+
+## 13. Esquemas concretos
+
+- offer.schema.json: estrutura de uma oferta.
+- transaction.schema.json: definições compartilhadas em $defs:
+  Configuration, Assessment, OrderRequest, PaymentTerms, Order,
+  Authorization, Payment, Delivery e Receipt.
+- examples/offer.json: oferta fictícia indisponível.
+- examples/order-request.json: solicitação fictícia de pedido.
+
+O cabeçalho Idempotency-Key é obrigatório em POST /orders.
+Deve conter de 1 a 128 caracteres entre letras, números,
+hífen, ponto, sublinhado e dois-pontos.
+Ele não faz parte do corpo JSON.
+
+O corpo de criação do pedido não aceita company_id, user_id,
+preço ou destinatário. A identidade vem do contexto autenticado;
+as condições comerciais vêm da oferta validada pelo backend.
+
+Os exemplos documentam formatos. Não comprovam disponibilidade
+de uma oferta nem concedem autorização de compra.
+
+## 14. Regras de aplicação
+
+Além da validação dos esquemas, o código deverá verificar:
+
+- Identidade, vínculo com a empresa e propriedade da tarefa.
+- Disponibilidade e versão da oferta.
+- Compatibilidade técnica e suficiência dos dados.
+- Consistência dos indicadores e do período analisado.
+- Margens de capacidade definidas nas regras de comparação.
+- Validade da autorização e versão da política.
+- Orçamento disponível, incluindo reservas pendentes.
+- Aprovação humana quando exigida.
+- Correspondência das condições entre pedido, autorização e pagamento.
+- Vínculo exclusivo da tentativa financeira ao pedido.
+- Transições válidas de estado.
+- Evidência financeira antes de marcar pagamento como confirmado.
+- Cálculos de economia e conteúdo da entrega.
+- Isolamento das consultas por empresa.
+
+Assinaturas, tokens e payloads sensíveis não fazem parte
+dos registros públicos definidos nestes contratos.
+
+Dados internos necessários à reconciliação serão definidos
+na implementação e terão acesso restrito.
+
+Os endpoints de aprovação e checkout, o mecanismo de autenticação
+entre serviços e a identificação confiável da empresa
+continuam pendentes de alinhamento com Heleno.

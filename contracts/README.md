@@ -48,3 +48,38 @@ desativada. Não deve ser usado para realizar pagamentos.
 A validação contra o esquema verifica se os dados estão no formato
 esperado. Ela não comprova compatibilidade técnica, autorização
 financeira ou que o destinatário é permitido pela empresa.
+
+## Formatos da contratação
+
+O arquivo transaction.schema.json define os formatos dos registros:
+
+- Pedido: o que foi solicitado e quais condições foram aceitas.
+- Autorização: quem permitiu a compra e em quais condições.
+- Pagamento: a tentativa financeira e seu resultado.
+- Entrega: o plano personalizado recebido pelo comprador.
+- Comprovante: as referências que conectam a operação.
+
+O arquivo examples/order-request.json mostra como o Buyer solicita
+um pedido sem escolher livremente o preço ou o destinatário.
+
+Os esquemas conferem o preenchimento dos dados. O backend também
+precisa aplicar as regras de segurança, orçamento e compatibilidade.
+
+Os contratos são uma proposta para revisão da equipe.
+A autenticação e os endpoints de checkout ainda precisam
+ser alinhados antes da integração.
+
+## Validação realizada
+
+Os esquemas foram verificados e os exemplos de oferta e solicitação
+de pedido foram aceitos.
+
+Também foi verificada a rejeição de campos indevidos no pedido:
+empresa, usuário, preço e destinatário, além de uma data inválida.
+
+Para validar datas com Python, usar jsonschema[format-nongpl]==4.23.0
+com FormatChecker. A instalação básica pode não incluir
+a dependência necessária à verificação de date-time.
+
+Essa validação não substitui os testes das regras de negócio
+nem a revisão dos contratos pela equipe.
