@@ -122,7 +122,7 @@ persistence, observability, security, and service integration.
 | Agent Framework | Strands Agents |
 | Language Model | Amazon Bedrock |
 | Agent Runtime | Amazon Bedrock AgentCore |
-| Seller Service | Node.js, TypeScript, Express |
+| Seller Service | Python, FastAPI |
 | Frontend | React, TypeScript, Vite |
 | Authentication | Amazon Cognito |
 | Persistence | Amazon DynamoDB |
@@ -134,8 +134,29 @@ persistence, observability, security, and service integration.
 | Security Analysis | CodeQL, Semgrep |
 | Version Control | Git, GitHub |
 
-The payment protocol and testnet network will be finalized
-during the integration design phase.
+The proposed payment integration follows the existing shared
+Seller contracts:
+
+- Protocol: x402 v2 (exact scheme).
+- Network: Base Sepolia (eip155:84532).
+- Asset: testnet USDC.
+
+The checkout and settlement mechanisms remain subject to
+integration and end-to-end validation.
+
+## Local Service Endpoints
+
+| Component | Local URL |
+| --- | --- |
+| Seller | http://localhost:8000 |
+| Buyer | http://localhost:8001 |
+| Frontend | http://localhost:5173 |
+
+For architecture details, see
+[Architecture Overview](docs/architecture/overview.md).
+
+For shared integration contracts, see
+[Contracts](contracts/README.md).
 
 ## Repository Structure
 
