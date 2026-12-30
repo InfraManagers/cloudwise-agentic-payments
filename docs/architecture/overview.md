@@ -272,3 +272,23 @@ Optional improvements must not delay mandatory requirements.
 - Testnet settlement configuration.
 - AWS deployment topology and permissions.
 - Final evaluation dataset and business assumptions.
+
+## Architecture Planning Baseline
+
+The architecture planning baseline was consolidated on 2026-12-30.
+
+The following documents define the current integration, security and
+deployment strategy:
+
+- [Integration Architecture](integration.md)
+- [Security Architecture](security.md)
+- [AWS Deployment Architecture](aws-deployment.md)
+
+AWS Amplify Hosting is the preferred frontend hosting option due to
+the observed CloudFront SCP restriction.
+
+Payments integration will reuse the existing x402 v2 and AWS KMS
+implementation rather than duplicate financial execution logic.
+
+The architecture remains subject to implementation, team alignment,
+AWS provisioning permissions and end-to-end validation.
