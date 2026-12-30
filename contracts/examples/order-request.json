@@ -1,0 +1,30 @@
+{
+  "task_id": "task-alpha-001",
+  "offer_id": "ec2-16",
+  "offer_version": 1,
+  "resource_id": "web-01",
+  "assessment": {
+    "current_configuration": {
+      "vcpu": 8,
+      "memory_gib": 32,
+      "storage_gib": 100
+    },
+    "current_monthly_cost_brl_cents": 90000,
+    "minimum_requirements": {
+      "vcpu": 8,
+      "memory_gib": 16,
+      "storage_gib": 100
+    },
+    "utilization": {
+      "period_start": "2026-12-01T00:00:00Z",
+      "period_end": "2026-12-29T23:59:59Z",
+      "peak_vcpu_used": 4,
+      "peak_memory_gib_used": 13,
+      "peak_storage_gib_used": 60
+    },
+    "constraints": [
+      "Manter o serviço EC2.",
+      "Validar desempenho antes de aplicar alterações."
+    ]
+  }
+}
