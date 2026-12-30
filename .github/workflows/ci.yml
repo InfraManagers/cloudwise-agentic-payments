@@ -1,0 +1,211 @@
+
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - "feature/**"
+      - "fix/**"
+      - "refactor/**"
+      - "test/**"
+      - "docs/**"
+      - "chore/**"
+      - "security/**"
+
+  pull_request:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  repository-validation:
+    name: Repository Validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Validate required repository files
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          required_files=(
+            "README.md"
+            "CONTRIBUTING.md"
+            ".gitignore"
+            ".gitattributes"
+            ".editorconfig"
+            ".env.example"
+            ".github/CODEOWNERS"
+            ".github/pull_request_template.md"
+            ".github/workflows/ci.yml"
+          )
+
+          for file in "${required_files[@]}"; do
+            if [[ ! -s "$file" ]]; then
+              echo "::error::Required file missing or empty: $file"
+              exit 1
+            fi
+
+            echo "OK: $file"
+          done
+
+      - name: Validate repository structure
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          required_directories=(
+            "buyer"
+            "seller"
+            "payments"
+            "frontend"
+            "infra"
+            "contracts"
+            "evaluation"
+            "docs/architecture"
+            "docs/business"
+            "docs/adr"
+            "scripts"
+            ".github/workflows"
+          )
+
+          for directory in "${required_directories[@]}"; do
+            if [[ ! -d "$directory" ]]; then
+              echo "::error::Required directory missing: $directory"
+              exit 1
+            fi
+
+            echo "OK: $directory"
+          done
+
+      - name: Validate Git ignore rules
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          ignored_paths=(
+            ".env"
+            "buyer/.env"
+            "seller/.env.production"
+            "payments/wallet.json"
+            "payments/private.key"
+            "buyer/.venv/pyvenv.cfg"
+            "frontend/node_modules/package.json"
+            "infra/cdk.out/manifest.json"
+            "evidence/test.png"
+          )
+
+          for path in "${ignored_paths[@]}"; do
+            if ! git check-ignore --no-index -q -- "$path"; then
+              echo "::error::Sensitive or generated path is not ignored: $path"
+              exit 1
+            fi
+
+            echo "OK: ignored $path"
+          done
+
+          allowed_paths=(
+            ".env.example"
+            "buyer/.env.example"
+            "frontend/package-lock.json"
+            "buyer/uv.lock"
+            "evaluation/datasets/scenarios.json"
+            "contracts/offer.schema.json"
+          )
+
+          for path in "${allowed_paths[@]}"; do
+            if git check-ignore --no-index -q -- "$path"; then
+              echo "::error::Required path is incorrectly ignored: $path"
+              exit 1
+            fi
+
+            echo "OK: allowed $path"
+          done
+
+      - name: Check for tracked sensitive files
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          violations=0
+
+          while IFS= read -r -d '' file; do
+            case "$file" in
+              .env.example|*/.env.example|.env.*.example|*/.env.*.example)
+                continue
+                ;;
+              .env|*/.env|.env.*|*/.env.*|\
+              *.pem|*.key|*.p12|*.pfx|*.jks|*.keystore|\
+              credentials.json|*/credentials.json|\
+              secrets.json|*/secrets.json|\
+              wallet.json|*/wallet.json|\
+              wallet-*.json|*/wallet-*.json|\
+              .aws/*|*/.aws/*|\
+              .ssh/*|*/.ssh/*|\
+              secrets/*|*/secrets/*|\
+              wallets/*|*/wallets/*)
+                echo "::error::Potential sensitive file tracked: $file"
+                violations=$((violations + 1))
+                ;;
+            esac
+          done < <(git ls-files -z)
+
+          if [[ "$violations" -gt 0 ]]; then
+            echo "::error::Sensitive file validation failed."
+            exit 1
+          fi
+
+          echo "No prohibited sensitive file paths detected."
+
+      - name: Validate whitespace
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            git diff --check \
+              "${{ github.event.pull_request.base.sha }}" \
+              "${{ github.event.pull_request.head.sha }}"
+          elif [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
+            before="${{ github.event.before }}"
+
+            if [[ -n "$before" ]] &&
+               git cat-file -e "${before}^{commit}" 2>/dev/null; then
+              git diff --check "$before" "$GITHUB_SHA"
+            else
+              git diff-tree --root --check -r "$GITHUB_SHA"
+            fi
+          else
+            git diff-tree --root --check -r "$GITHUB_SHA"
+          fi
+
+      - name: Repository validation summary
+        shell: bash
+        run: |
+          {
+            echo "## CloudWise - Repository Validation"
+            echo ""
+            echo "| Validation | Result |"
+            echo "| --- | --- |"
+            echo "| Required files | Passed |"
+            echo "| Repository structure | Passed |"
+            echo "| Git ignore rules | Passed |"
+            echo "| Sensitive file paths | Passed |"
+            echo "| Whitespace | Passed |"
+          } >> "$GITHUB_STEP_SUMMARY"

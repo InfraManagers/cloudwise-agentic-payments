@@ -1,0 +1,162 @@
+
+name: CodeQL
+
+on:
+  push:
+    branches:
+      - main
+      - "feature/**"
+      - "fix/**"
+      - "refactor/**"
+      - "test/**"
+      - "docs/**"
+      - "chore/**"
+      - "security/**"
+
+  pull_request:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codeql-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  detect-languages:
+    name: Detect Languages
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    outputs:
+      python: ${{ steps.detect.outputs.python }}
+      javascript-typescript: ${{ steps.detect.outputs.javascript-typescript }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Detect supported source files
+        id: detect
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          python=false
+          javascript_typescript=false
+
+          while IFS= read -r -d '' file; do
+            case "$file" in
+              *.py)
+                python=true
+                ;;
+              *.js|*.jsx|*.ts|*.tsx|*.mjs|*.cjs|*.mts|*.cts)
+                javascript_typescript=true
+                ;;
+            esac
+          done < <(git ls-files -z)
+
+          echo "python=$python" >> "$GITHUB_OUTPUT"
+          echo "javascript-typescript=$javascript_typescript" >> "$GITHUB_OUTPUT"
+
+          {
+            echo "## CloudWise - Language Detection"
+            echo ""
+            echo "| Language | Source files detected |"
+            echo "| --- | --- |"
+            echo "| Python | $python |"
+            echo "| JavaScript/TypeScript | $javascript_typescript |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    needs: detect-languages
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+
+    strategy:
+      fail-fast: false
+      matrix:
+        language:
+          - python
+          - javascript-typescript
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Check language availability
+        id: availability
+        shell: bash
+        env:
+          LANGUAGE: ${{ matrix.language }}
+          HAS_PYTHON: ${{ needs.detect-languages.outputs.python }}
+          HAS_JAVASCRIPT_TYPESCRIPT: ${{ needs.detect-languages.outputs.javascript-typescript }}
+        run: |
+          set -euo pipefail
+
+          case "$LANGUAGE" in
+            python)
+              available="$HAS_PYTHON"
+              ;;
+            javascript-typescript)
+              available="$HAS_JAVASCRIPT_TYPESCRIPT"
+              ;;
+            *)
+              echo "::error::Unsupported language: $LANGUAGE"
+              exit 1
+              ;;
+          esac
+
+          if [[ "$available" != "true" && "$available" != "false" ]]; then
+            echo "::error::Invalid language detection result."
+            exit 1
+          fi
+
+          echo "available=$available" >> "$GITHUB_OUTPUT"
+
+      - name: Initialize CodeQL
+        if: steps.availability.outputs.available == 'true'
+        uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+          queries: security-extended
+
+      - name: Perform CodeQL analysis
+        if: steps.availability.outputs.available == 'true'
+        uses: github/codeql-action/analyze@v4
+        with:
+          category: "/language:${{ matrix.language }}"
+
+      - name: Report unavailable source code
+        if: steps.availability.outputs.available == 'false'
+        shell: bash
+        env:
+          LANGUAGE: ${{ matrix.language }}
+        run: |
+          echo "::notice::No $LANGUAGE source files detected. Analysis not applicable."
+
+          {
+            echo "## CloudWise - CodeQL"
+            echo ""
+            echo "Language: $LANGUAGE"
+            echo ""
+            echo "Status: Not applicable."
+            echo ""
+            echo "No source files were detected for this language."
+            echo "This result does not represent a completed security scan."
+          } >> "$GITHUB_STEP_SUMMARY"
