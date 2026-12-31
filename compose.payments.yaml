@@ -1,0 +1,23 @@
+services:
+  testnet-payment:
+    image: cloudwise-payments
+    profiles:
+      - payments
+    environment:
+      AWS_PROFILE: cloudwise-payments
+      AWS_DEFAULT_REGION: us-east-1
+    volumes:
+      - type: bind
+        source: ${HOME}/.aws
+        target: /home/app/.aws
+        read_only: true
+        bind:
+          create_host_path: false
+      - ./payments:/app/payments:ro
+      - ./seller:/app/seller:ro
+      - ./contracts:/app/contracts:ro
+    command:
+      - python
+      - -m
+      - payments.first_purchase
+      - --help

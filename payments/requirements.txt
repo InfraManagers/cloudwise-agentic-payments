@@ -1,0 +1,11 @@
+boto3==1.44.23
+cryptography==51.0.1
+eth-utils==6.0.0
+eth-hash[pycryptodome]==0.7.1
+eth-keys==0.8.0
+fastapi==0.168.0
+uvicorn==0.56.0
+httpx==0.29.0
+jsonschema[format-nongpl]==4.23.0
+web3==8.0.0
+x402[evm,fastapi,httpx]==2.30.0
