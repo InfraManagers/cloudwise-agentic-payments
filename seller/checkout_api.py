@@ -62,7 +62,7 @@ def pending_response(checkout, settlement=None):
         ).decode()
 
     return JSONResponse(
-        status_code=202,
+        status_code=200 if checkout["phase"] == "confirmed" else 202,
         headers=headers,
         content={
             "payment": checkout["payment"],

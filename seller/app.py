@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse
 from seller.access import require_principal
 from seller.catalog import build_catalog
 from seller.checkout_api import router as checkout_router
+from seller.recovery_api import router as recovery_router
 from seller.orders import OrderError, OrderService, Principal
 from seller.repository import DynamoOrderRepository, RepositoryUnavailable
 
@@ -146,3 +147,5 @@ def get_order(
 
 
 app.include_router(checkout_router)
+
+app.include_router(recovery_router)
