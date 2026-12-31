@@ -1,0 +1,49 @@
+
+# ============================================================
+# CloudWise - Code Ownership
+# InfraManagers Team
+# ============================================================
+
+# Default owners
+* @helenonogueira @lhama06 @luisfilipemendesnogueira
+
+# Buyer Agent
+/buyer/ @helenonogueira
+
+# AWS Infrastructure and DevOps
+/infra/ @helenonogueira
+/.github/ @helenonogueira
+
+# Seller Service
+/seller/ @luisfilipemendesnogueira
+
+# Payments and Financial Security
+/payments/ @luisfilipemendesnogueira
+
+# Frontend and Business Intelligence
+/frontend/ @lhama06
+/evaluation/ @lhama06
+/docs/business/ @lhama06
+
+# Shared Integration Contracts
+/contracts/ @helenonogueira @lhama06 @luisfilipemendesnogueira
+
+# Shared Architecture and Technical Decisions
+/docs/architecture/ @helenonogueira @lhama06 @luisfilipemendesnogueira
+/docs/adr/ @helenonogueira @lhama06 @luisfilipemendesnogueira
+
+# Shared Automation
+/scripts/ @helenonogueira @lhama06 @luisfilipemendesnogueira
+
+# Repository Configuration
+/.gitignore @helenonogueira
+/.gitattributes @helenonogueira
+/.editorconfig @helenonogueira
+/.env.example @helenonogueira @lhama06 @luisfilipemendesnogueira
+
+# Shared Documentation
+/README.md @helenonogueira @lhama06 @luisfilipemendesnogueira
+/CONTRIBUTING.md @helenonogueira @lhama06 @luisfilipemendesnogueira
+
+# Code Ownership Governance
+/.github/CODEOWNERS @helenonogueira @lhama06 @luisfilipemendesnogueira
