@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse
 from seller.access import require_principal
 from seller.catalog import build_catalog
 from seller.orders import OrderError, OrderService, Principal
+from seller.repository import DynamoOrderRepository, RepositoryUnavailable
 
 
 @asynccontextmanager
@@ -25,6 +26,7 @@ async def lifespan(application: FastAPI):
     application.state.order_service = OrderService(
         offers=offers,
         can_access_task=lambda principal, task_id: False,
+        repository=DynamoOrderRepository.from_environment(),
     )
     yield
 
@@ -42,6 +44,22 @@ app = FastAPI(
 
 def get_order_service(request: Request) -> OrderService:
     return request.app.state.order_service
+
+
+@app.exception_handler(RepositoryUnavailable)
+async def handle_repository_error(
+    request: Request,
+    error: RepositoryUnavailable,
+) -> JSONResponse:
+    return JSONResponse(
+        status_code=503,
+        content={
+            "detail": (
+                "Armazenamento indisponível. Para criar pedidos, "
+                "reutilize a mesma Idempotency-Key ao tentar novamente."
+            )
+        },
+    )
 
 
 @app.exception_handler(OrderError)

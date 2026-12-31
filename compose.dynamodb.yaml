@@ -1,0 +1,27 @@
+services:
+  dynamodb:
+    image: amazon/dynamodb-local:latest
+    user: "0:0"
+    working_dir: /home/dynamodblocal
+    command:
+      - -jar
+      - DynamoDBLocal.jar
+      - -sharedDb
+      - -dbPath
+      - /home/dynamodblocal/data
+    volumes:
+      - dynamodb-data:/home/dynamodblocal/data
+
+  seller:
+    depends_on:
+      dynamodb:
+        condition: service_started
+    environment:
+      AWS_ACCESS_KEY_ID: local
+      AWS_SECRET_ACCESS_KEY: local
+      AWS_DEFAULT_REGION: us-east-1
+      DYNAMODB_ENDPOINT_URL: http://dynamodb:8000
+      SELLER_ORDERS_TABLE: cloudwise-orders
+
+volumes:
+  dynamodb-data:

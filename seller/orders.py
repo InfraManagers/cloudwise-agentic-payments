@@ -1,4 +1,4 @@
-"""Regras de criação e consulta de pedidos. Armazenamento em memória."""
+"""Regras de criação e consulta de pedidos com armazenamento separado."""
 
 import json
 import re
@@ -6,6 +6,7 @@ from collections.abc import Callable
 from copy import deepcopy
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from hashlib import sha256
 from pathlib import Path
 from threading import Lock
 from typing import Any
@@ -13,6 +14,8 @@ from uuid import uuid4
 
 from jsonschema import Draft202012Validator, FormatChecker
 from referencing import Registry, Resource
+
+from seller.repository import MemoryOrderRepository
 
 ROOT = Path(__file__).resolve().parent.parent
 SCHEMA_ID = "https://cloudwise.invalid/contracts/transaction.schema.json"
@@ -41,11 +44,14 @@ class OrderService:
         self,
         offers: dict[str, dict[str, Any]],
         can_access_task: Callable[[Principal, str], bool],
+        repository=None,
     ):
         self._offers = deepcopy(offers)
         self._can_access_task = can_access_task
-        self._orders: dict[str, dict[str, Any]] = {}
-        self._idempotency: dict[tuple[str, str], tuple[str, str]] = {}
+        self._repository = (
+            repository if repository is not None
+            else MemoryOrderRepository()
+        )
         self._lock = Lock()
 
         contracts = ROOT / "contracts"
@@ -104,18 +110,16 @@ class OrderService:
             ensure_ascii=False,
             allow_nan=False,
         )
-        key = (principal.company_id, idempotency_key)
+        fingerprint = sha256(fingerprint.encode("utf-8")).hexdigest()
 
         with self._lock:
-            previous = self._idempotency.get(key)
+            previous = self._repository.find(
+                principal.company_id, idempotency_key
+            )
             if previous is not None:
-                previous_fingerprint, order_id = previous
-                if previous_fingerprint != fingerprint:
-                    raise OrderError(
-                        409,
-                        "Idempotency-Key já utilizada com dados diferentes.",
-                    )
-                return deepcopy(self._orders[order_id]), False
+                return self._replay(
+                    principal.company_id, fingerprint, previous
+                )
 
             offer = self._offers.get(payload["offer_id"])
             if offer is None:
@@ -146,17 +150,42 @@ class OrderService:
             }
 
             self._order_validator.validate(order)
-            self._orders[order["order_id"]] = deepcopy(order)
-            self._idempotency[key] = (fingerprint, order["order_id"])
+            inserted = self._repository.insert(
+                order, idempotency_key, fingerprint
+            )
+            if not inserted:
+                previous = self._repository.find(
+                    principal.company_id, idempotency_key
+                )
+                return self._replay(
+                    principal.company_id, fingerprint, previous
+                )
 
             return deepcopy(order), True
 
     def get(self, principal: Principal, order_id: str) -> dict[str, Any]:
         with self._lock:
-            order = self._orders.get(order_id)
+            order = self._repository.get(principal.company_id, order_id)
             if order is None or order["company_id"] != principal.company_id:
                 raise OrderError(404, "Pedido não encontrado.")
             return deepcopy(order)
+
+    def _replay(self, company_id, fingerprint, previous):
+        if previous is None:
+            raise OrderError(503, "Não foi possível recuperar a gravação.")
+
+        previous_fingerprint, order_id = previous
+        if previous_fingerprint != fingerprint:
+            raise OrderError(
+                409,
+                "Idempotency-Key já utilizada com dados diferentes.",
+            )
+
+        order = self._repository.get(company_id, order_id)
+        if order is None:
+            raise OrderError(503, "Pedido persistido não pôde ser recuperado.")
+
+        return deepcopy(order), False
 
     @staticmethod
     def _check_capacity(assessment: dict, offer: dict) -> None:

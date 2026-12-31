@@ -1,0 +1,62 @@
+{
+  "status": "confirmed",
+  "receipt": {
+    "receipt_id": "receipt-cloudwise-first-v1",
+    "company_id": "company-technical-demo",
+    "task_id": "task-alpha-001",
+    "order_id": "3e357bce-14d1-4105-bbaa-e3300058f01d",
+    "offer_id": "ec2-16",
+    "offer_version": 1,
+    "authorization_id": "authorization-cloudwise-first-v1",
+    "payment_id": "payment-cloudwise-first-v1",
+    "payment_terms": {
+      "network": "eip155:84532",
+      "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+      "amount_units": "1000000",
+      "recipient": "0x12189efF203Be540a71552D257e54c1DAF0C3F80"
+    },
+    "transaction_hash": "0xefa44c3bbc7cefb0ff2af44161479e03c203f9a7bf71e81cf4056dddfab75611",
+    "confirmed_at": "2026-12-30T21:27:45.173258+00:00",
+    "delivery_id": "delivery-cloudwise-first-v1",
+    "issued_at": "2026-12-30T21:27:45.173271+00:00"
+  },
+  "delivery": {
+    "delivery_id": "delivery-cloudwise-first-v1",
+    "company_id": "company-technical-demo",
+    "order_id": "3e357bce-14d1-4105-bbaa-e3300058f01d",
+    "resource_id": "web-01",
+    "previous_configuration": {
+      "vcpu": 8,
+      "memory_gib": 32,
+      "storage_gib": 100
+    },
+    "recommended_configuration": {
+      "vcpu": 8,
+      "memory_gib": 16,
+      "storage_gib": 100
+    },
+    "current_monthly_cost_brl_cents": 90000,
+    "estimated_monthly_cost_brl_cents": 72000,
+    "estimated_monthly_savings_brl_cents": 18000,
+    "assumptions": [
+      "Custos e utilização fictícios para demonstração."
+    ],
+    "restrictions": [
+      "Manter o serviço EC2.",
+      "Validar desempenho antes de aplicar alterações."
+    ],
+    "required_validations": [
+      "Validar capacidade e margem de segurança da aplicação.",
+      "Confirmar compatibilidade da configuração proposta.",
+      "Planejar manutenção e procedimentos de reversão."
+    ],
+    "procedures": [
+      "Validar compatibilidade e margem de capacidade.",
+      "Preparar recuperação e testar em ambiente controlado.",
+      "Planejar a alteração aprovada e monitorar o resultado."
+    ],
+    "rollback_guidance": "Registrar a configuração anterior e definir sua restauração antes de executar qualquer alteração real.",
+    "generated_at": "2026-12-30T21:27:39.556744+00:00"
+  },
+  "explorer": "https://base-sepolia.blockscout.com/tx/0xefa44c3bbc7cefb0ff2af44161479e03c203f9a7bf71e81cf4056dddfab75611"
+}

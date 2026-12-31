@@ -8,7 +8,7 @@ Configurações e custos de infraestrutura são fictícios.
 Na raiz do repositório:
 
 ```bash
-docker compose up --build -d
+docker compose -f compose.yaml -f compose.dynamodb.yaml up --build -d
 docker compose ps
 
 Aguarde o container ficar healthy antes de consultar a API.
@@ -39,7 +39,7 @@ as ofertas são publicadas como indisponíveis para compra,
 com um destinatário ilustrativo.
 
 Configurar um destinatário não substitui autorização financeira.
-Pedidos foram implementados em memória, com acesso bloqueado até a integração da autenticação. Pagamentos ainda não foram implementados.
+Pedidos são persistidos no DynamoDB, com acesso bloqueado até a integração da autenticação. Pagamentos ainda não foram implementados.
 
 ## Contratos
 
@@ -73,17 +73,39 @@ Nenhum pagamento é executado ao iniciar ou consultar a aplicação.
 Os endpoints respondem 503 enquanto a autenticação não estiver integrada.
 A verificação real de propriedade da tarefa também precisa ser conectada.
 
-Pedidos e chaves de idempotência ficam em memória e são perdidos
-ao reiniciar o processo. Essa implementação usa um único processo;
-persistência e coordenação entre instâncias serão tratadas depois.
+Na aplicação, pedidos e chaves de idempotência ficam no DynamoDB.
+A gravação dos dois registros ocorre em uma transação.
+O repositório em memória é usado pelos testes unitários.
 
 ## Testes de pedidos
 
 Execute na raiz do repositório:
 
 ```bash
-docker compose run --rm --no-deps -T --user root seller \
+docker compose -f compose.yaml -f compose.dynamodb.yaml run --rm --no-deps -T --user root seller \
   sh -c 'pip install --quiet --no-cache-dir -r seller/requirements-dev.txt && python -m unittest discover -s seller/tests -v'
 
 Os testes usam identidades fictícias dentro do processo.
 Não habilitam autenticação alternativa na API.
+
+## Persistência local
+
+O desenvolvimento usa DynamoDB Local no Docker.
+A tabela cloudwise-orders deve ser criada antes de usar os pedidos.
+
+O banco mantém os dados no volume dynamodb-data.
+Remover esse volume apaga os dados locais.
+
+A configuração local usa credenciais fictícias.
+Na AWS, tabela e permissões deverão ser provisionadas pela infraestrutura
+como código, utilizando a role da aplicação.
+
+Validações realizadas:
+- Recuperação do pedido por outra instância do serviço.
+- Recuperação após reiniciar banco e Seller.
+- Preservação da chave de idempotência após reinício.
+- Rejeição de chave reutilizada com dados diferentes.
+- Isolamento entre empresas.
+- Testes da API continuam passando.
+
+O deploy na AWS e a autenticação real ainda estão pendentes.
