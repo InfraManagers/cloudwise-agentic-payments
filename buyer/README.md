@@ -91,4 +91,3 @@ technical requirements must be independently validated before purchase.
 
 Financial authorization, payment execution and cloud resource changes
 are outside the decision engine's responsibilities.
-
