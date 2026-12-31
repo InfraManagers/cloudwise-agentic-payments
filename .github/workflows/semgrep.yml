@@ -1,0 +1,105 @@
+
+name: Semgrep
+
+on:
+  push:
+    branches:
+      - main
+      - "feature/**"
+      - "fix/**"
+      - "refactor/**"
+      - "test/**"
+      - "docs/**"
+      - "chore/**"
+      - "security/**"
+
+  pull_request:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: semgrep-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  security-scan:
+    name: Semgrep Security Scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    container:
+      image: semgrep/semgrep@sha256:2408c330d17e5454690bb878ecbe48161ca20dca131c763128f0dc4b01e27d40
+
+    env:
+      SEMGREP_SEND_METRICS: "off"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Verify Semgrep installation
+        run: semgrep --version
+
+      - name: Run Semgrep security analysis
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          semgrep scan \
+            --config p/default \
+            --config p/owasp-top-ten \
+            --config p/secrets \
+            --config p/python \
+            --config p/javascript \
+            --config p/typescript \
+            --error \
+            --strict \
+            --verbose \
+            --metrics=off \
+            --json \
+            --output semgrep-results.json \
+            .
+
+
+      - name: Report Semgrep execution errors
+        if: always()
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          report = Path("semgrep-results.json")
+          if report.is_file():
+              data = json.loads(report.read_text(encoding="utf-8"))
+              print(json.dumps({"errors": data.get("errors", [])}, indent=2))
+          else:
+              print("Semgrep did not generate semgrep-results.json; review the scan log.")
+          PY
+
+      - name: Security scan summary
+        if: always()
+        shell: bash
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          {
+            echo "## CloudWise - Semgrep Security Scan"
+            echo ""
+            echo "| Property | Value |"
+            echo "| --- | --- |"
+            echo "| Scanner | Semgrep |"
+            echo "| Scope | Repository |"
+            echo "| Blocking findings | Enabled |"
+            echo "| Metrics | Disabled |"
+            echo "| Job status | $JOB_STATUS |"
+            echo ""
+            echo "Review the scan status and investigate findings locally."
+          } >> "$GITHUB_STEP_SUMMARY"
