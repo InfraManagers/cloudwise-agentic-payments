@@ -14,6 +14,7 @@ RUN groupadd --system app \
 
 COPY --chown=app:app seller ./seller
 COPY --chown=app:app payments ./payments
+COPY --chown=app:app contracts ./contracts
 
 USER app
 
