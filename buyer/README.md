@@ -51,3 +51,43 @@ Authentication, decision-making, payment orchestration,
 persistence and AWS deployment are planned for subsequent stages.
 
 Schema validation does not grant purchase authorization.
+
+## Cloud Intelligence and Decision Engine
+
+The deterministic decision engine evaluates AWS EC2 hosting
+optimization offers using shared infrastructure assessment contracts.
+
+### Decision rules
+
+- Apply a 20% safety margin to observed peak resource utilization.
+- Respect minimum CPU, memory and storage requirements.
+- Restrict recommendations to the same provider, category and service.
+- Reject incompatible or unavailable offers.
+- Select the lowest-cost eligible offer with positive monthly savings.
+- Calculate monthly and annual gross savings using integer BRL cents.
+- Return explicit decision reasons and individual offer evaluations.
+- Never authorize payments or modify cloud infrastructure.
+
+### Reference scenarios
+
+| Scenario | Expected decision |
+| --- | --- |
+| Peak memory usage of 13 GiB | Optimize to 16 GiB |
+| Peak memory usage of 18 GiB | Maintain 32 GiB |
+| Peak memory usage of 30 GiB | Manual capacity review |
+| Invalid or duplicate catalog entries | Insufficient data |
+| No compatible cost-saving offer | Maintain if current capacity is sufficient |
+
+The reference optimization reduces simulated monthly infrastructure
+costs from BRL 900 to BRL 720, representing BRL 180 in monthly
+gross savings and BRL 2160 in annual projected gross savings.
+
+### Limitations
+
+The current MVP supports AWS EC2 hosting only. Prices and utilization
+data are simulated. Capacity compatibility does not guarantee application
+performance. Textual constraints, migration costs, operational risks and
+technical requirements must be independently validated before purchase.
+
+Financial authorization, payment execution and cloud resource changes
+are outside the decision engine's responsibilities.
