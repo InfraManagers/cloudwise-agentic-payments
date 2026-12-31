@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 
 from seller.access import require_principal
 from seller.catalog import build_catalog
+from seller.checkout_api import router as checkout_router
 from seller.orders import OrderError, OrderService, Principal
 from seller.repository import DynamoOrderRepository, RepositoryUnavailable
 
@@ -142,3 +143,6 @@ def get_order(
     service: Annotated[OrderService, Depends(get_order_service)],
 ) -> dict[str, Any]:
     return service.get(principal, order_id)
+
+
+app.include_router(checkout_router)
