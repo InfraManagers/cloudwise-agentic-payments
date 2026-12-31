@@ -49,3 +49,17 @@ destinatário, preço, validade e limite de orçamento.
 As chaves KMS e a role estão provisionadas na AWS pelo template
 infra/kms.yaml. As chaves são retidas ao excluir a stack
 e continuam sujeitas à cobrança enquanto aplicável.
+
+## Políticas e autorizações
+
+O motor financeiro e o serviço de autorização estão documentados em
+[contrato de autorização](../contracts/payment-authorization-v1.md).
+
+Validação após integração da main:
+- 24 testes passando em memória.
+- Os mesmos 24 testes passando com DynamoDB Local.
+- Inclui aprovação humana, invalidação por alterações,
+  expiração, idempotência e concorrência de orçamento.
+
+Esses módulos ainda não estão conectados ao assinador KMS
+nem aos endpoints autenticados da aplicação.
