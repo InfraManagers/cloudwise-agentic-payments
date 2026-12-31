@@ -91,3 +91,62 @@ technical requirements must be independently validated before purchase.
 
 Financial authorization, payment execution and cloud resource changes
 are outside the decision engine's responsibilities.
+
+## Intelligent Buyer Agent
+
+The Buyer integrates Strands Agents with Amazon Bedrock using Claude
+Haiku 4.5 in us-east-1.
+
+The agent retrieves the Seller catalog through a read-only HTTP adapter.
+Offers are validated against the shared contract before evaluation.
+
+The deterministic decision engine remains authoritative. The language
+model explains the decision without controlling financial authorization,
+payment execution or infrastructure changes.
+
+If Bedrock fails or does not invoke the required tool, the service
+returns a deterministic explanation.
+
+### Local analysis API
+
+- POST /analysis
+- Available in development only.
+- Production access remains disabled until authenticated integration.
+- Invalid assessments return HTTP 422.
+- Seller catalog failures return HTTP 503.
+
+### Real-model evaluation
+
+Start the Seller locally with its testnet recipient configured.
+Authenticate an AWS CLI profile with Bedrock invocation permissions.
+
+From the repository root, run:
+
+    python -m buyer.scripts.evaluate_agent
+
+The evaluation uses real Bedrock inference and the local Seller API,
+with simulated infrastructure metrics and costs.
+
+| Scenario | Peak memory | Decision | Estimated monthly savings |
+| --- | --- | --- | --- |
+| Optimization | 13 GiB | Optimize to 16 GiB | BRL 180 |
+| Maintain | 18 GiB | Maintain 32 GiB | BRL 0 |
+
+Both scenarios require a Bedrock explanation and verify that no
+purchase or payment is authorized or executed.
+
+### Validation checkpoint
+
+- 62 automated tests passed.
+- 97.22% combined statement and branch coverage.
+- Ruff and Mypy passed.
+- Both real-model evaluation scenarios passed.
+
+### Limitations
+
+Infrastructure costs and utilization are simulated.
+Estimated savings do not guarantee application performance.
+Generated explanations may contain inaccuracies.
+Structured deterministic decisions remain authoritative.
+Technical validation is required before infrastructure changes.
+Authenticated task ownership and financial integration are pending.
