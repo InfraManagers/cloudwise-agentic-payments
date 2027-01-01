@@ -29,6 +29,7 @@ class Settings(BaseSettings):
     cognito_user_pool_id: str = ""
     cognito_client_id: str = ""
     dynamodb_endpoint_url: str = ""
+    ownership_table_name: str = "cloudwise-ownership"
 
 
 @lru_cache(maxsize=1)
