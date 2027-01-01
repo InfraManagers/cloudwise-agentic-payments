@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from buyer.api.analysis import router as analysis_router
 from buyer.api.health import router as health_router
 from buyer.core.config import Settings, get_settings
 
@@ -26,7 +27,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_headers=["Authorization", "Content-Type", "Idempotency-Key"],
     )
 
+    application.dependency_overrides[get_settings] = lambda: config
     application.include_router(health_router)
+    application.include_router(analysis_router)
 
     return application
 
