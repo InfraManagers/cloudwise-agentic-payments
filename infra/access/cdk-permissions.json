@@ -262,24 +262,18 @@
           "Statement": [
             {
               "Effect": "Deny",
-              "Action": [
-                "kms:Sign"
-              ],
+              "Action": "kms:Sign",
               "Resource": "*"
             },
             {
-              "Effect": "Allow",
+              "Effect": "Deny",
               "Action": [
                 "iam:CreateRole",
                 "iam:PutRolePermissionsBoundary"
               ],
-              "Resource": [
-                "arn:aws:iam::631570928305:role/cloudwise-buyer-api-dev",
-                "arn:aws:iam::631570928305:role/cloudwise-seller-api-dev",
-                "arn:aws:iam::631570928305:role/cloudwise-platform-BuyerAgentCoreExecutionRole*"
-              ],
+              "Resource": "*",
               "Condition": {
-                "ArnEquals": {
+                "ArnNotEquals": {
                   "iam:PermissionsBoundary": "arn:aws:iam::631570928305:policy/CloudWiseRuntimeBoundary"
                 }
               }
@@ -289,17 +283,16 @@
               "Action": [
                 "iam:GetRole",
                 "iam:GetRolePolicy",
-                "iam:ListRolePolicies",
-                "iam:ListAttachedRolePolicies",
+                "iam:List*RolePolicies",
                 "iam:ListRoleTags",
                 "iam:PutRolePolicy",
                 "iam:DeleteRolePolicy",
                 "iam:DeleteRole",
-                "iam:UpdateRole",
-                "iam:UpdateRoleDescription",
+                "iam:UpdateRole*",
                 "iam:UpdateAssumeRolePolicy",
-                "iam:TagRole",
-                "iam:UntagRole"
+                "iam:*TagRole",
+                "iam:CreateRole",
+                "iam:PutRolePermissionsBoundary"
               ],
               "Resource": [
                 "arn:aws:iam::631570928305:role/cloudwise-buyer-api-dev",
@@ -309,28 +302,17 @@
             },
             {
               "Effect": "Allow",
-              "Action": [
-                "iam:GetPolicy",
-                "iam:GetPolicyVersion"
-              ],
+              "Action": "iam:GetPolicy*",
               "Resource": "arn:aws:iam::631570928305:policy/CloudWiseRuntimeBoundary"
             },
             {
               "Effect": "Deny",
-              "Action": [
-                "iam:DeleteRolePermissionsBoundary"
-              ],
-              "Resource": [
-                "arn:aws:iam::631570928305:role/cloudwise-buyer-api-dev",
-                "arn:aws:iam::631570928305:role/cloudwise-seller-api-dev",
-                "arn:aws:iam::631570928305:role/cloudwise-platform-BuyerAgentCoreExecutionRole*"
-              ]
+              "Action": "iam:DeleteRolePermissionsBoundary",
+              "Resource": "*"
             },
             {
               "Effect": "Allow",
-              "Action": [
-                "iam:PassRole"
-              ],
+              "Action": "iam:PassRole",
               "Resource": [
                 "arn:aws:iam::631570928305:role/cloudwise-buyer-api-dev",
                 "arn:aws:iam::631570928305:role/cloudwise-seller-api-dev"
@@ -343,9 +325,7 @@
             },
             {
               "Effect": "Allow",
-              "Action": [
-                "iam:PassRole"
-              ],
+              "Action": "iam:PassRole",
               "Resource": "arn:aws:iam::631570928305:role/cloudwise-platform-BuyerAgentCoreExecutionRole*",
               "Condition": {
                 "StringEquals": {
@@ -356,7 +336,8 @@
             {
               "Effect": "Allow",
               "Action": [
-                "cognito-idp:CreateUserPool"
+                "cognito-idp:CreateUserPool",
+                "bedrock-agentcore:CreateAgentRuntime"
               ],
               "Resource": "*",
               "Condition": {
@@ -371,13 +352,8 @@
                 "cognito-idp:DescribeUserPool",
                 "cognito-idp:UpdateUserPool",
                 "cognito-idp:DeleteUserPool",
-                "cognito-idp:CreateUserPoolClient",
-                "cognito-idp:DescribeUserPoolClient",
-                "cognito-idp:UpdateUserPoolClient",
-                "cognito-idp:DeleteUserPoolClient",
-                "cognito-idp:TagResource",
-                "cognito-idp:UntagResource",
-                "cognito-idp:ListTagsForResource"
+                "cognito-idp:*UserPoolClient",
+                "cognito-idp:*Tag*Resource"
               ],
               "Resource": "arn:aws:cognito-idp:us-east-1:631570928305:userpool/*"
             },
@@ -388,13 +364,9 @@
                 "dynamodb:UpdateTable",
                 "dynamodb:DeleteTable",
                 "dynamodb:DescribeTable",
-                "dynamodb:DescribeContinuousBackups",
-                "dynamodb:UpdateContinuousBackups",
-                "dynamodb:DescribeTimeToLive",
-                "dynamodb:UpdateTimeToLive",
-                "dynamodb:TagResource",
-                "dynamodb:UntagResource",
-                "dynamodb:ListTagsOfResource"
+                "dynamodb:*ContinuousBackups",
+                "dynamodb:*TimeToLive",
+                "dynamodb:*Tag*Resource"
               ],
               "Resource": [
                 "arn:aws:dynamodb:us-east-1:631570928305:table/cloudwise-ownership",
@@ -407,24 +379,17 @@
                 "lambda:CreateFunction",
                 "lambda:DeleteFunction",
                 "lambda:GetFunction",
-                "lambda:GetFunctionConfiguration",
+                "lambda:*FunctionConfiguration",
                 "lambda:UpdateFunctionCode",
-                "lambda:UpdateFunctionConfiguration",
                 "lambda:GetPolicy",
                 "lambda:AddPermission",
                 "lambda:RemovePermission",
                 "lambda:TagResource",
                 "lambda:UntagResource",
                 "lambda:ListTags",
-                "lambda:PutFunctionConcurrency",
-                "lambda:GetFunctionConcurrency",
-                "lambda:DeleteFunctionConcurrency",
-                "lambda:CreateFunctionUrlConfig",
-                "lambda:GetFunctionUrlConfig",
-                "lambda:UpdateFunctionUrlConfig",
-                "lambda:DeleteFunctionUrlConfig",
-                "lambda:GetRuntimeManagementConfig",
-                "lambda:PutRuntimeManagementConfig"
+                "lambda:*FunctionConcurrency",
+                "lambda:*FunctionUrlConfig",
+                "lambda:*RuntimeManagementConfig"
               ],
               "Resource": [
                 "arn:aws:lambda:us-east-1:631570928305:function:cloudwise-buyer-api-dev",
@@ -436,11 +401,8 @@
               "Action": [
                 "logs:CreateLogGroup",
                 "logs:DeleteLogGroup",
-                "logs:PutRetentionPolicy",
-                "logs:DeleteRetentionPolicy",
-                "logs:TagResource",
-                "logs:UntagResource",
-                "logs:ListTagsForResource"
+                "logs:*RetentionPolicy",
+                "logs:*Tag*Resource"
               ],
               "Resource": [
                 "arn:aws:logs:us-east-1:631570928305:log-group:/aws/lambda/cloudwise-buyer-api-dev",
@@ -452,13 +414,7 @@
             {
               "Effect": "Allow",
               "Action": [
-                "logs:DescribeLogGroups"
-              ],
-              "Resource": "*"
-            },
-            {
-              "Effect": "Allow",
-              "Action": [
+                "logs:DescribeLogGroups",
                 "ecr:GetAuthorizationToken"
               ],
               "Resource": "*"
@@ -476,35 +432,17 @@
             {
               "Effect": "Allow",
               "Action": [
-                "bedrock-agentcore:CreateAgentRuntime"
-              ],
-              "Resource": "*",
-              "Condition": {
-                "StringEquals": {
-                  "aws:RequestTag/Project": "CloudWise"
-                }
-              }
-            },
-            {
-              "Effect": "Allow",
-              "Action": [
                 "bedrock-agentcore:GetAgentRuntime",
                 "bedrock-agentcore:UpdateAgentRuntime",
                 "bedrock-agentcore:DeleteAgentRuntime",
-                "bedrock-agentcore:CreateAgentRuntimeEndpoint",
                 "bedrock-agentcore:GetAgentRuntimeEndpoint",
                 "bedrock-agentcore:UpdateAgentRuntimeEndpoint",
                 "bedrock-agentcore:DeleteAgentRuntimeEndpoint",
-                "bedrock-agentcore:ListAgentRuntimeVersions",
-                "bedrock-agentcore:ListAgentRuntimeEndpoints",
                 "bedrock-agentcore:TagResource",
                 "bedrock-agentcore:UntagResource",
                 "bedrock-agentcore:ListTagsForResource"
               ],
-              "Resource": [
-                "arn:aws:bedrock-agentcore:us-east-1:631570928305:runtime/cloudwise_buyer_agent-*",
-                "arn:aws:bedrock-agentcore:us-east-1:631570928305:runtime/cloudwise_buyer_agent-*/runtime-endpoint/*"
-              ]
+              "Resource": "arn:aws:bedrock-agentcore:us-east-1:631570928305:runtime/cloudwise_buyer_agent-*"
             },
             {
               "Effect": "Allow",
@@ -523,6 +461,76 @@
                 },
                 "ForAnyValue:StringEquals": {
                   "kms:ResourceAliases": "alias/aws/dynamodb"
+                }
+              }
+            },
+            {
+              "Effect": "Allow",
+              "Action": "ssm:GetParameters",
+              "Resource": "arn:aws:ssm:us-east-1:631570928305:parameter/cdk-bootstrap/hnb659fds/version"
+            },
+            {
+              "Effect": "Allow",
+              "Action": [
+                "bedrock-agentcore:CreateAgentRuntimeEndpoint",
+                "bedrock-agentcore:CreateWorkloadIdentity"
+              ],
+              "Resource": [
+                "arn:aws:bedrock-agentcore:us-east-1:631570928305:runtime/*",
+                "arn:aws:bedrock-agentcore:us-east-1:631570928305:workload-identity-directory/default",
+                "arn:aws:bedrock-agentcore:us-east-1:631570928305:workload-identity-directory/default/workload-identity/*"
+              ],
+              "Condition": {
+                "StringEqualsIfExists": {
+                  "aws:RequestTag/Project": "CloudWise"
+                }
+              }
+            },
+            {
+              "Effect": "Allow",
+              "Action": [
+                "bedrock-agentcore:ListAgentRuntimes",
+                "bedrock-agentcore:ListAgentRuntimeEndpoints"
+              ],
+              "Resource": "*",
+              "Condition": {
+                "StringEquals": {
+                  "aws:RequestedRegion": "us-east-1"
+                }
+              }
+            },
+            {
+              "Effect": "Allow",
+              "Action": "bedrock-agentcore:TagResource",
+              "Resource": [
+                "arn:aws:bedrock-agentcore:us-east-1:631570928305:runtime/*",
+                "arn:aws:bedrock-agentcore:us-east-1:631570928305:workload-identity-directory/default/workload-identity/*"
+              ],
+              "Condition": {
+                "StringEquals": {
+                  "aws:RequestTag/Project": "CloudWise"
+                },
+                "StringEqualsIfExists": {
+                  "aws:ResourceTag/Project": "CloudWise"
+                }
+              }
+            },
+            {
+              "Effect": "Allow",
+              "Action": [
+                "bedrock-agentcore:DeleteWorkloadIdentity",
+                "bedrock-agentcore:ListTagsForResource",
+                "bedrock-agentcore:UntagResource",
+                "bedrock-agentcore:TagResource"
+              ],
+              "Resource": [
+                "arn:aws:bedrock-agentcore:us-east-1:631570928305:workload-identity-directory/default",
+                "arn:aws:bedrock-agentcore:us-east-1:631570928305:workload-identity-directory/default/workload-identity/cloudwise_buyer_agent-*"
+              ],
+              "Condition": {
+                "StringEqualsIfExists": {
+                  "aws:ResourceTag/Project": "CloudWise",
+                  "aws:RequestTag/Project": "CloudWise"
                 }
               }
             }

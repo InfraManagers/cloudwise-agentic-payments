@@ -323,3 +323,66 @@ jobs:
 
       - name: Synthesize CloudFormation templates
         run: npx cdk synth --no-lookups --quiet
+
+  frontend-validation:
+    name: Frontend Validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Check frontend availability
+        id: frontend
+        working-directory: .
+        shell: bash
+        run: |
+          if [[ -f frontend/package.json && -f frontend/package-lock.json ]]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "Frontend not integrated yet."
+          fi
+
+      - name: Set up Node.js
+        if: steps.frontend.outputs.available == 'true'
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        if: steps.frontend.outputs.available == 'true'
+        run: npm ci
+
+      - name: Audit frontend dependencies
+        if: steps.frontend.outputs.available == 'true'
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Validate formatting
+        if: steps.frontend.outputs.available == 'true'
+        run: npm run format:check
+
+      - name: Validate linting
+        if: steps.frontend.outputs.available == 'true'
+        run: npm run lint
+
+      - name: Validate static typing
+        if: steps.frontend.outputs.available == 'true'
+        run: npm run typecheck
+
+      - name: Run frontend tests
+        if: steps.frontend.outputs.available == 'true'
+        run: npm test
+
+      - name: Build frontend
+        if: steps.frontend.outputs.available == 'true'
+        run: npm run build
