@@ -8,11 +8,15 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 
 from seller.access import require_principal
+from seller.authorization_api import router as authorization_router
 from seller.catalog import build_catalog
 from seller.checkout_api import router as checkout_router
 from seller.recovery_api import router as recovery_router
+from seller.payment_execution_api import router as execution_router
 from seller.orders import OrderError, OrderService, Principal
-from seller.repository import DynamoOrderRepository, RepositoryUnavailable
+from seller.repository import RepositoryUnavailable
+from seller.integrated_access import require_integrated_principal
+from seller.integration import initialize_order_services
 
 
 @asynccontextmanager
@@ -23,13 +27,7 @@ async def lifespan(application: FastAPI):
     }
     application.state.offers = offers
 
-    # A verificação real de propriedade da tarefa será integrada
-    # com o backend. Até lá, nenhuma tarefa é autorizada.
-    application.state.order_service = OrderService(
-        offers=offers,
-        can_access_task=lambda principal, task_id: False,
-        repository=DynamoOrderRepository.from_environment(),
-    )
+    initialize_order_services(application, offers)
     yield
 
 
@@ -146,6 +144,10 @@ def get_order(
     return service.get(principal, order_id)
 
 
+app.dependency_overrides[require_principal] = require_integrated_principal
+
+app.include_router(authorization_router)
 app.include_router(checkout_router)
 
 app.include_router(recovery_router)
+app.include_router(execution_router)

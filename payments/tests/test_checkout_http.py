@@ -179,9 +179,9 @@ class CheckoutHTTPTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(repeated.status_code, 202)
         self.assertEqual(self.gateway.settle_calls, 1)
 
-    async def test_missing_authentication_integration_is_blocked(self):
+    async def test_missing_authentication_is_blocked(self):
         response = await self.request(auth=False)
-        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.status_code, 401)
         self.assertEqual(self.gateway.settle_calls, 0)
 
     async def test_another_user_cannot_access_checkout(self):

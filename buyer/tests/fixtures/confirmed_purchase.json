@@ -1,0 +1,197 @@
+{
+  "result": {
+    "order": {
+      "order_id": "1489e4e5-eaec-4366-8e31-da7f9473d814",
+      "company_id": "auth-test-864b2ea6-50c4-4c5f-83fd-00b42adfb045",
+      "user_id": "user-owner",
+      "task_id": "task-alpha-001",
+      "resource_id": "web-01",
+      "assessment": {
+        "current_configuration": {
+          "vcpu": 8,
+          "memory_gib": 32,
+          "storage_gib": 100
+        },
+        "current_monthly_cost_brl_cents": 90000,
+        "minimum_requirements": {
+          "vcpu": 8,
+          "memory_gib": 16,
+          "storage_gib": 100
+        },
+        "utilization": {
+          "period_start": "2026-12-01T00:00:00Z",
+          "period_end": "2026-12-29T23:59:59Z",
+          "peak_vcpu_used": 4,
+          "peak_memory_gib_used": 13,
+          "peak_storage_gib_used": 60
+        },
+        "constraints": [
+          "Manter o serviço EC2.",
+          "Validar desempenho antes de aplicar alterações."
+        ]
+      },
+      "offer_snapshot": {
+        "offer_id": "ec2-16",
+        "version": 1,
+        "title": "Plano de adequação EC2 para 16 GiB de memória",
+        "provider": "AWS",
+        "category": "hosting",
+        "service": "EC2",
+        "target_configuration": {
+          "vcpu": 8,
+          "memory_gib": 16,
+          "storage_gib": 100
+        },
+        "requirements": [
+          "Validar CPU, memória e armazenamento com margem de segurança.",
+          "Confirmar compatibilidade da aplicação com a configuração proposta.",
+          "Definir janela de manutenção e procedimentos de reversão."
+        ],
+        "estimated_monthly_cost_brl_cents": 72000,
+        "payment_terms": {
+          "network": "eip155:84532",
+          "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+          "amount_units": "1000000",
+          "recipient": "0x12189efF203Be540a71552D257e54c1DAF0C3F80"
+        },
+        "available": true,
+        "delivery_description": "Plano personalizado com configuração recomendada, economia estimada, restrições, validações e procedimentos propostos de adequação."
+      },
+      "status": "fulfilled",
+      "created_at": "2027-01-01T13:35:39.778138+00:00",
+      "expires_at": "2027-01-01T14:05:39.778138+00:00",
+      "payment_id": "1c9ebe70-3d2e-4957-a2ce-ab7ce7036061",
+      "delivery_id": "38a8495c-a5fc-5293-a8a8-b28ba945bf80"
+    },
+    "payment": {
+      "payment_id": "1c9ebe70-3d2e-4957-a2ce-ab7ce7036061",
+      "company_id": "auth-test-864b2ea6-50c4-4c5f-83fd-00b42adfb045",
+      "order_id": "1489e4e5-eaec-4366-8e31-da7f9473d814",
+      "authorization_id": "85056ed5-3509-4117-ba14-8ae07cd9c238",
+      "payment_terms": {
+        "network": "eip155:84532",
+        "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+        "amount_units": "1000000",
+        "recipient": "0x12189efF203Be540a71552D257e54c1DAF0C3F80"
+      },
+      "status": "confirmed",
+      "attempt_id": "94e483ce-1e02-4a43-9a73-a0377c5ead31",
+      "transaction_hash": "0x3333333333333333333333333333333333333333333333333333333333333333",
+      "created_at": "2027-01-01T13:35:39.778138+00:00",
+      "confirmed_at": "2027-01-01T13:35:39.778138+00:00"
+    },
+    "delivery": {
+      "delivery_id": "38a8495c-a5fc-5293-a8a8-b28ba945bf80",
+      "company_id": "auth-test-864b2ea6-50c4-4c5f-83fd-00b42adfb045",
+      "order_id": "1489e4e5-eaec-4366-8e31-da7f9473d814",
+      "resource_id": "web-01",
+      "previous_configuration": {
+        "vcpu": 8,
+        "memory_gib": 32,
+        "storage_gib": 100
+      },
+      "recommended_configuration": {
+        "vcpu": 8,
+        "memory_gib": 16,
+        "storage_gib": 100
+      },
+      "current_monthly_cost_brl_cents": 90000,
+      "estimated_monthly_cost_brl_cents": 72000,
+      "estimated_monthly_savings_brl_cents": 18000,
+      "assumptions": [
+        "Custos e utilização fictícios para demonstração.",
+        "Economia estimada; depende da validação da configuração."
+      ],
+      "restrictions": [
+        "Manter o serviço EC2.",
+        "Validar desempenho antes de aplicar alterações."
+      ],
+      "required_validations": [
+        "Validar CPU, memória e armazenamento com margem de segurança.",
+        "Confirmar compatibilidade da aplicação com a configuração proposta.",
+        "Definir janela de manutenção e procedimentos de reversão."
+      ],
+      "procedures": [
+        "Validar capacidade, utilização e margem de segurança.",
+        "Testar a configuração proposta em ambiente controlado.",
+        "Preparar recuperação e obter aprovação para a alteração.",
+        "Executar a alteração aprovada e monitorar o desempenho."
+      ],
+      "rollback_guidance": "Registrar a configuração anterior e preparar sua restauração antes de qualquer alteração real.",
+      "generated_at": "2027-01-01T13:35:39.778138+00:00"
+    },
+    "receipt": {
+      "receipt_id": "70b61963-4abf-5d1b-b214-33b4bd94e765",
+      "company_id": "auth-test-864b2ea6-50c4-4c5f-83fd-00b42adfb045",
+      "task_id": "task-alpha-001",
+      "order_id": "1489e4e5-eaec-4366-8e31-da7f9473d814",
+      "offer_id": "ec2-16",
+      "offer_version": 1,
+      "authorization_id": "85056ed5-3509-4117-ba14-8ae07cd9c238",
+      "payment_id": "1c9ebe70-3d2e-4957-a2ce-ab7ce7036061",
+      "payment_terms": {
+        "network": "eip155:84532",
+        "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+        "amount_units": "1000000",
+        "recipient": "0x12189efF203Be540a71552D257e54c1DAF0C3F80"
+      },
+      "transaction_hash": "0x3333333333333333333333333333333333333333333333333333333333333333",
+      "confirmed_at": "2027-01-01T13:35:39.778138+00:00",
+      "delivery_id": "38a8495c-a5fc-5293-a8a8-b28ba945bf80",
+      "issued_at": "2027-01-01T13:35:39.778138+00:00"
+    },
+    "verification": {
+      "payment_binding": "c45785dd1b010e74b250bee7423c79661dcf5d0e3687cd150f7c2f1fd8cbc00c",
+      "transaction_hash": "0x3333333333333333333333333333333333333333333333333333333333333333",
+      "network": "eip155:84532",
+      "block_number": 100,
+      "block_hash": "0x4444444444444444444444444444444444444444444444444444444444444444",
+      "block_timestamp": 1798810549,
+      "confirmations": 12
+    },
+    "audit": [
+      {
+        "event": "payment_created",
+        "at": "2027-01-01T13:35:39.778138+00:00"
+      },
+      {
+        "event": "signature_claimed",
+        "at": "2027-01-01T13:35:39.778138+00:00"
+      },
+      {
+        "event": "submission_started",
+        "at": "2027-01-01T13:35:39.778138+00:00"
+      },
+      {
+        "event": "payment_verified",
+        "at": "2027-01-01T13:35:39.778138+00:00"
+      },
+      {
+        "event": "delivery_persisted",
+        "at": "2027-01-01T13:35:39.778138+00:00"
+      }
+    ]
+  },
+  "authorization": {
+    "authorization_id": "85056ed5-3509-4117-ba14-8ae07cd9c238",
+    "company_id": "auth-test-864b2ea6-50c4-4c5f-83fd-00b42adfb045",
+    "user_id": "user-owner",
+    "order_id": "1489e4e5-eaec-4366-8e31-da7f9473d814",
+    "offer_id": "ec2-16",
+    "offer_version": 1,
+    "action": "purchase_optimization_plan",
+    "payment_terms": {
+      "network": "eip155:84532",
+      "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+      "amount_units": "1000000",
+      "recipient": "0x12189efF203Be540a71552D257e54c1DAF0C3F80"
+    },
+    "policy_version": "v1",
+    "status": "approved",
+    "human_approval_required": false,
+    "approved_by": null,
+    "approved_at": "2027-01-01T13:35:39.778138+00:00",
+    "created_at": "2027-01-01T13:35:39.778138+00:00",
+    "expires_at": "2027-01-01T13:50:39.778138+00:00"
+  }
+}

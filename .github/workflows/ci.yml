@@ -254,4 +254,35 @@ jobs:
           python -m pytest buyer/tests \
             --cov=buyer \
             --cov-config=buyer/pyproject.toml \
-            --cov-report=term-missing
+            --cov-report=term-missing --cov-fail-under=90
+
+  financial-validation:
+    name: Financial Validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            payments/requirements.txt
+            seller/requirements-integration.txt
+            seller/requirements-dev.txt
+
+      - name: Install financial dependencies
+        run: python -m pip install -r seller/requirements-dev.txt
+
+      - name: Check dependency consistency
+        run: python -m pip check
+
+      - name: Run Seller and Payments tests
+        run: python -m pytest seller/tests payments/tests -q

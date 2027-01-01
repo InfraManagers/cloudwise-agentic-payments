@@ -138,11 +138,11 @@ class RecoveryAPITest(unittest.IsolatedAsyncioTestCase):
         self.gateway.verify.assert_not_called()
         self.gateway.settle.assert_not_called()
 
-    async def test_missing_authentication_integration_is_blocked(self):
+    async def test_missing_authentication_is_blocked(self):
         response = await self.request(
             "result", authenticated=False
         )
-        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.status_code, 401)
 
 
 if __name__ == "__main__":
