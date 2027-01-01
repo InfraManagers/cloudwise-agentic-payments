@@ -165,6 +165,45 @@ function CurrentRules() {
   );
 }
 
+/** O time usa estes códigos para liberar as compras da empresa no servidor. */
+function CompanyCodes() {
+  const { company } = useWorkspace();
+  const [message, setMessage] = useState('');
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(
+        `company_id: ${company.company_id}\nowner_user_id: ${company.owner_user_id}`,
+      );
+      setMessage('Códigos copiados.');
+    } catch {
+      setMessage('Não foi possível copiar. Selecione os códigos acima.');
+    }
+  }
+
+  return (
+    <section className="panel" aria-labelledby="codes-title">
+      <h2 id="codes-title">Códigos para liberar as compras</h2>
+      <p>
+        O time do CloudWise precisa destes códigos para configurar os limites da empresa.
+        Eles não são senhas.
+      </p>
+      <dl className="codes">
+        <dt>Empresa (company_id)</dt>
+        <dd>{company.company_id}</dd>
+        <dt>Dono (owner_user_id)</dt>
+        <dd>{company.owner_user_id}</dd>
+      </dl>
+      <div className="actions">
+        <Button variant="secondary" onClick={() => void copy()}>
+          Copiar os códigos
+        </Button>
+      </div>
+      {message && <Notice tone="neutral">{message}</Notice>}
+    </section>
+  );
+}
+
 export function Rules() {
   const { api } = useWorkspace();
   return (
@@ -174,7 +213,7 @@ export function Rules() {
         conversa não muda estas regras.
       </PageTitle>
       <CurrentRules />
-      {api.simulation && <SimulatedRules simulation={api.simulation} />}
+      {api.simulation ? <SimulatedRules simulation={api.simulation} /> : <CompanyCodes />}
     </>
   );
 }

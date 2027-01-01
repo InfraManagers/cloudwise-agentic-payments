@@ -4,7 +4,13 @@ import { CapacityBar } from '../components/CapacityBar';
 import { Chat } from '../components/Chat';
 import { Figure, Notice, PageTitle } from '../components/ui';
 import { formatBrl } from '../domain/money';
-import { actionTitle, isRecommended, optionVerdict, recommended } from '../domain/server';
+import {
+  actionTitle,
+  isRecommended,
+  optionVerdict,
+  recommended,
+  waitingForCatalog,
+} from '../domain/server';
 import { useWorkspace } from '../store/workspace';
 import { PurchasePanel } from './PurchasePanel';
 
@@ -249,6 +255,7 @@ export function ServerDetail() {
   const next = offer?.target_configuration.memory_gib ?? 0;
   const savings = task.analysis.decision.monthly_savings_brl_cents;
   const guidance = GUIDANCE[task.analysis.decision.action];
+  const waiting = waitingForCatalog(task);
   const done = record.stage === 'done';
 
   return (
@@ -272,6 +279,13 @@ export function ServerDetail() {
           {guidance && (
             <Notice>
               {guidance} <Link to="/adicionar">Informar o servidor de novo</Link>
+            </Notice>
+          )}
+          {waiting && (
+            <Notice>
+              Uma opção de {waiting.target_configuration.memory_gib} GB serviria e custa{' '}
+              {formatBrl(waiting.monthly_savings_brl_cents)} a menos por mês, mas está
+              fora do catálogo agora. Analise o servidor de novo mais tarde.
             </Notice>
           )}
           {!result && (

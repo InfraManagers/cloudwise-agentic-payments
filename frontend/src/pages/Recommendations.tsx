@@ -4,7 +4,12 @@ import type { Task } from '../api/types';
 import { Button, Figure, Notice, PageTitle, Tag } from '../components/ui';
 import { EXAMPLES } from '../domain/examples';
 import { formatBrl } from '../domain/money';
-import { actionTitle, isRecommended, STAGE_LABEL } from '../domain/server';
+import {
+  actionTitle,
+  isRecommended,
+  STAGE_LABEL,
+  waitingForCatalog,
+} from '../domain/server';
 import { latestByServer, type AnalysisRecord } from '../store/records';
 import { useWorkspace } from '../store/workspace';
 
@@ -97,13 +102,21 @@ function Card({ record, task }: Row) {
             <span>{now.vcpu} vCPU</span>
             <span>{now.memory_gib} GB</span>
             <span>
-              Pico de {task.request.assessment.utilization.peak_memory_gib_used} GB
+              Pico de{' '}
+              {task.request.assessment.utilization.peak_memory_gib_used.toLocaleString(
+                'pt-BR',
+              )}{' '}
+              GB
             </span>
           </p>
           {offer ? (
             <Tag tone={stage.tone}>{stage.text}</Tag>
           ) : (
-            <Tag tone="neutral">{KEEP_REASON[task.analysis.decision.action]}</Tag>
+            <Tag tone="neutral">
+              {waitingForCatalog(task)
+                ? 'Há opção mais barata, mas fora do catálogo agora'
+                : KEEP_REASON[task.analysis.decision.action]}
+            </Tag>
           )}
         </div>
         <dl>
@@ -128,7 +141,8 @@ function Card({ record, task }: Row) {
   );
 }
 
-function Empty() {
+/** Analisa os exemplos um por vez e continua contando depois do primeiro resultado. */
+function useExamples() {
   const { analyze, records } = useWorkspace();
   const [progress, setProgress] = useState<number | null>(null);
   const [failed, setFailed] = useState(false);
@@ -149,6 +163,10 @@ function Empty() {
     setProgress(null);
   }
 
+  return { progress, failed, load };
+}
+
+function Empty({ progress, failed, load }: ReturnType<typeof useExamples>) {
   return (
     <section className="panel empty">
       <h2>Nenhum servidor analisado ainda</h2>
@@ -174,6 +192,7 @@ function Empty() {
 
 export function Recommendations() {
   const { records, tasks, loading, unavailable, reload } = useWorkspace();
+  const examples = useExamples();
   const [filter, setFilter] = useState<Filter>('all');
   const [search, setSearch] = useState('');
 
@@ -210,9 +229,22 @@ export function Recommendations() {
       {loading && records.length > 0 ? (
         <p role="status">Carregando as análises...</p>
       ) : rows.length === 0 ? (
-        <Empty />
+        <Empty {...examples} />
       ) : (
         <>
+          {examples.progress !== null && (
+            <Notice tone="neutral">
+              Analisando {examples.progress} de {EXAMPLES.length} servidores de exemplo...
+            </Notice>
+          )}
+          {examples.failed && (
+            <Notice tone="stop">
+              O agente parou antes de analisar todos os exemplos.{' '}
+              <button type="button" className="link" onClick={() => void examples.load()}>
+                Continuar
+              </button>
+            </Notice>
+          )}
           <Summary rows={rows} />
           <div className="toolbar">
             <div className="tabs" role="group" aria-label="Filtrar servidores">
