@@ -5,6 +5,7 @@ from typing import Annotated
 from botocore.exceptions import BotoCoreError, ClientError
 from fastapi import APIRouter, Depends, HTTPException
 
+from buyer.adapters.agentcore_client import AgentCoreUnavailableError
 from buyer.adapters.seller_client import SellerUnavailableError
 from buyer.api.company import require_principal
 from buyer.core.config import Settings, get_settings
@@ -18,7 +19,10 @@ from buyer.repositories.tasks import (
     TaskTooLargeError,
     TaskUnavailableError,
 )
-from buyer.services.analysis import AnalysisService
+from buyer.services.analysis_provider import (
+    AnalysisProvider,
+    create_analysis_provider,
+)
 from buyer.services.tasks import TaskNotFoundError, TaskService
 
 router = APIRouter(prefix="/tasks", tags=["Tasks"])
@@ -40,8 +44,14 @@ def get_task_service(
 
 def get_analysis_service(
     settings: Annotated[Settings, Depends(get_settings)],
-) -> AnalysisService:
-    return AnalysisService(settings)
+) -> AnalysisProvider:
+    try:
+        return create_analysis_provider(settings)
+    except AgentCoreUnavailableError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Analysis runtime unavailable.",
+        ) from exc
 
 
 @router.post("", response_model=Task, status_code=201)
@@ -50,7 +60,7 @@ def create_task(
     principal: Annotated[Principal, Depends(require_principal)],
     tasks: Annotated[TaskService, Depends(get_task_service)],
     analyzer: Annotated[
-        AnalysisService,
+        AnalysisProvider,
         Depends(get_analysis_service),
     ],
 ) -> Task:
@@ -70,6 +80,12 @@ def create_task(
         raise HTTPException(
             status_code=422,
             detail=str(exc),
+        ) from exc
+
+    except AgentCoreUnavailableError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Analysis runtime unavailable.",
         ) from exc
 
     except SellerUnavailableError as exc:
