@@ -1,0 +1,172 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Private CloudWise payment signing runtime using existing resources.
+
+Parameters:
+  SigningFunctionName:
+    Type: String
+    Default: cloudwise-payment-signer-dev
+    AllowedPattern: "[A-Za-z0-9_-]{1,64}"
+
+  ImageUri:
+    Type: String
+    Description: Signing image URI pinned by sha256 digest.
+    AllowedPattern: '[0-9]{12}\.dkr\.ecr\.[a-z0-9-]+\.amazonaws\.com/[a-z0-9._/-]+@sha256:[0-9a-f]{64}'
+
+  PaymentRoleName:
+    Type: String
+    Default: cloudwise-payments-dev-PaymentRole-2J0r0PKv5UKl
+    AllowedPattern: "[A-Za-z0-9+=,.@_-]{1,64}"
+
+  BuyerKeyArn:
+    Type: String
+    Default: arn:aws:kms:us-east-1:631570928305:key/50d82dd0-f140-42e5-908b-8c65afa51882
+
+  SellerRoleName:
+    Type: String
+    Description: Existing execution role of the Seller service.
+    AllowedPattern: "[A-Za-z0-9+=,.@_-]{1,64}"
+
+  OrdersTableName:
+    Type: String
+    Description: Existing table containing orders, checkout and authorizations.
+    AllowedPattern: "[A-Za-z0-9_.-]{3,255}"
+
+  OwnershipTableName:
+    Type: String
+    Description: Existing Buyer table containing companies and tasks.
+    AllowedPattern: "[A-Za-z0-9_.-]{3,255}"
+
+  CognitoUserPoolId:
+    Type: String
+    AllowedPattern: "us-east-1_[A-Za-z0-9]+"
+
+  CognitoClientId:
+    Type: String
+    Description: Public app client ID, not a client secret.
+    AllowedPattern: "[a-z0-9]{1,128}"
+
+  FinancialPolicies:
+    Type: String
+    Default: "{}"
+    NoEcho: true
+    Description: Same operator-controlled policy configuration used by Seller.
+
+Rules:
+  SeparateExecutionRoles:
+    Assertions:
+      - Assert:
+          Fn::Not:
+            - Fn::Equals:
+                - Ref: PaymentRoleName
+                - Ref: SellerRoleName
+        AssertDescription: Seller and signing runtime must use different roles.
+
+Resources:
+  SigningLogs:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${SigningFunctionName}"
+      RetentionInDays: 14
+
+  RuntimePermissions:
+    Type: AWS::IAM::Policy
+    Properties:
+      PolicyName: !Sub "${AWS::StackName}-RuntimeAccess"
+      Roles:
+        - !Ref PaymentRoleName
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: ReadIdentityAndTasks
+            Effect: Allow
+            Action: dynamodb:GetItem
+            Resource: !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${OwnershipTableName}"
+            Condition:
+              ArnEquals:
+                lambda:SourceFunctionArn: !Sub "arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:${SigningFunctionName}"
+
+          - Sid: ConsumeAuthorizationAndBindCheckout
+            Effect: Allow
+            Action:
+              - dynamodb:GetItem
+              - dynamodb:PutItem
+              - dynamodb:UpdateItem
+            Resource: !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${OrdersTableName}"
+            Condition:
+              ArnEquals:
+                lambda:SourceFunctionArn: !Sub "arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:${SigningFunctionName}"
+
+          - Sid: WriteRuntimeLogs
+            Effect: Allow
+            Action:
+              - logs:CreateLogStream
+              - logs:PutLogEvents
+            Resource: !GetAtt SigningLogs.Arn
+
+  SigningFunction:
+    Type: AWS::Lambda::Function
+    DependsOn: RuntimePermissions
+    Properties:
+      FunctionName: !Ref SigningFunctionName
+      Description: Signs only authenticated and persisted payment authorizations.
+      PackageType: Image
+      Architectures:
+        - x86_64
+      Code:
+        ImageUri: !Ref ImageUri
+      Role: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${PaymentRoleName}"
+      Timeout: 30
+      MemorySize: 512
+      ReservedConcurrentExecutions: 2
+      Environment:
+        Variables:
+          APP_ENV: production
+          AWS_EC2_METADATA_DISABLED: "true"
+          SELLER_ORDERS_TABLE: !Ref OrdersTableName
+          OWNERSHIP_TABLE_NAME: !Ref OwnershipTableName
+          COGNITO_USER_POOL_ID: !Ref CognitoUserPoolId
+          COGNITO_CLIENT_ID: !Ref CognitoClientId
+          CLOUDWISE_FINANCIAL_POLICIES: !Ref FinancialPolicies
+          PAYMENTS_KMS_KEY_ARN: !Ref BuyerKeyArn
+      Tags:
+        - Key: Project
+          Value: CloudWise
+        - Key: Environment
+          Value: Testnet
+
+  SellerInvocationPermissions:
+    Type: AWS::IAM::Policy
+    Properties:
+      PolicyName: !Sub "${AWS::StackName}-SellerInvocation"
+      Roles:
+        - !Ref SellerRoleName
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: InvokePrivateSigningRuntime
+            Effect: Allow
+            Action: lambda:InvokeFunction
+            Resource: !GetAtt SigningFunction.Arn
+
+          - Sid: DenyDirectBuyerKeySigning
+            Effect: Deny
+            Action: kms:Sign
+            Resource: !Ref BuyerKeyArn
+
+          - Sid: DenyAssumingSigningRole
+            Effect: Deny
+            Action: sts:AssumeRole
+            Resource: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${PaymentRoleName}"
+
+Outputs:
+  SigningFunctionArn:
+    Description: Configure this value as PAYMENTS_SIGNING_FUNCTION_ARN in Seller.
+    Value: !GetAtt SigningFunction.Arn
+
+  PaymentRoleArn:
+    Value: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${PaymentRoleName}"
+
+  SigningLogGroup:
+    Value: !Ref SigningLogs

@@ -12,7 +12,7 @@ from buyer.services.tasks import TaskService
 from payments.authorization_store import DynamoAuthorizationStore
 from payments.checkout import PaymentCheckoutService
 from seller.payment_recovery import RecoverableFulfillmentService
-from payments.signature import ChaveKMS
+from payments.signing_client import LambdaSigningClient
 from payments.signing_authorization import SigningAuthorizationService
 from payments.verification import EvmPaymentVerifier
 from payments.x402_gateway import X402Gateway
@@ -59,15 +59,18 @@ def initialize_order_services(application, offers):
 
     gateway = X402Gateway()
 
-    key_arn = os.environ.get("PAYMENTS_KMS_KEY_ARN", "").strip()
-
-    def key_factory():
-        return ChaveKMS(None, key_arn)
+    function_arn = os.environ.get(
+        "PAYMENTS_SIGNING_FUNCTION_ARN", ""
+    ).strip()
+    signing_client = (
+        LambdaSigningClient.from_environment()
+        if function_arn else None
+    )
 
     execution_service = PaymentExecutionService(
         checkout=checkout_service,
         gateway=gateway,
-        key_factory=key_factory if key_arn else None,
+        signing_client=signing_client,
     )
 
     rpc_url = os.environ.get(
@@ -97,5 +100,6 @@ def initialize_order_services(application, offers):
     application.state.authorization_service = authorization_service
     application.state.payment_checkout_service = checkout_service
     application.state.x402_gateway = gateway
+    application.state.signing_client = signing_client
     application.state.payment_execution_service = execution_service
     application.state.fulfillment_service = fulfillment_service
