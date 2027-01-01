@@ -452,13 +452,7 @@
             {
               "Effect": "Allow",
               "Action": [
-                "logs:DescribeLogGroups"
-              ],
-              "Resource": "*"
-            },
-            {
-              "Effect": "Allow",
-              "Action": [
+                "logs:DescribeLogGroups",
                 "ecr:GetAuthorizationToken"
               ],
               "Resource": "*"
@@ -491,20 +485,14 @@
                 "bedrock-agentcore:GetAgentRuntime",
                 "bedrock-agentcore:UpdateAgentRuntime",
                 "bedrock-agentcore:DeleteAgentRuntime",
-                "bedrock-agentcore:CreateAgentRuntimeEndpoint",
                 "bedrock-agentcore:GetAgentRuntimeEndpoint",
                 "bedrock-agentcore:UpdateAgentRuntimeEndpoint",
                 "bedrock-agentcore:DeleteAgentRuntimeEndpoint",
-                "bedrock-agentcore:ListAgentRuntimeVersions",
-                "bedrock-agentcore:ListAgentRuntimeEndpoints",
                 "bedrock-agentcore:TagResource",
                 "bedrock-agentcore:UntagResource",
                 "bedrock-agentcore:ListTagsForResource"
               ],
-              "Resource": [
-                "arn:aws:bedrock-agentcore:us-east-1:631570928305:runtime/cloudwise_buyer_agent-*",
-                "arn:aws:bedrock-agentcore:us-east-1:631570928305:runtime/cloudwise_buyer_agent-*/runtime-endpoint/*"
-              ]
+              "Resource": "arn:aws:bedrock-agentcore:us-east-1:631570928305:runtime/cloudwise_buyer_agent-*"
             },
             {
               "Effect": "Allow",
@@ -533,6 +521,27 @@
                 "ssm:GetParameters"
               ],
               "Resource": "arn:aws:ssm:us-east-1:631570928305:parameter/cdk-bootstrap/hnb659fds/version"
+            },
+            {
+              "Sid": "CreateRuntimeEndpoint",
+              "Effect": "Allow",
+              "Action": [
+                "bedrock-agentcore:CreateAgentRuntimeEndpoint"
+              ],
+              "Resource": "arn:aws:bedrock-agentcore:us-east-1:631570928305:runtime/*"
+            },
+            {
+              "Effect": "Allow",
+              "Action": [
+                "bedrock-agentcore:ListAgentRuntimes",
+                "bedrock-agentcore:ListAgentRuntimeEndpoints"
+              ],
+              "Resource": "*",
+              "Condition": {
+                "StringEquals": {
+                  "aws:RequestedRegion": "us-east-1"
+                }
+              }
             }
           ]
         }
