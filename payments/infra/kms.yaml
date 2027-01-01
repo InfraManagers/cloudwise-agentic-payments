@@ -2,10 +2,11 @@ AWSTemplateFormatVersion: "2010-09-09"
 Description: CloudWise testnet buyer wallet and payment signing role.
 
 Parameters:
-  OperatorRoleName:
+  SigningFunctionName:
     Type: String
-    Description: Existing IAM role allowed to assume the payment role.
-    AllowedPattern: "[A-Za-z0-9+=,.@_-]{1,64}"
+    Default: cloudwise-payment-signer-dev
+    Description: Exclusive Lambda function allowed to sign payments.
+    AllowedPattern: "[A-Za-z0-9_-]{1,64}"
 
 Resources:
   PaymentRole:
@@ -16,16 +17,11 @@ Resources:
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:
-          - Sid: AllowCurrentOperatorRole
+          - Sid: AllowPrivateSigningRuntime
             Effect: Allow
             Principal:
-              AWS: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:root"
+              Service: lambda.amazonaws.com
             Action: sts:AssumeRole
-            Condition:
-              ArnLike:
-                aws:PrincipalArn:
-                  - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${OperatorRoleName}"
-                  - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/*/${OperatorRoleName}"
 
   BuyerKey:
     Type: AWS::KMS::Key
@@ -112,13 +108,28 @@ Resources:
       PolicyDocument:
         Version: "2012-10-17"
         Statement:
-          - Sid: UseBuyerSigningKey
+          - Sid: ReadBuyerPublicKey
             Effect: Allow
             Action:
-              - kms:Sign
               - kms:GetPublicKey
               - kms:DescribeKey
             Resource: !GetAtt BuyerKey.Arn
+
+          - Sid: SignOnlyFromPrivateRuntime
+            Effect: Allow
+            Action: kms:Sign
+            Resource: !GetAtt BuyerKey.Arn
+            Condition:
+              ArnEquals:
+                lambda:SourceFunctionArn: !Sub "arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:${SigningFunctionName}"
+
+          - Sid: DenySigningOutsidePrivateRuntime
+            Effect: Deny
+            Action: kms:Sign
+            Resource: !GetAtt BuyerKey.Arn
+            Condition:
+              ArnNotEqualsIfExists:
+                lambda:SourceFunctionArn: !Sub "arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:${SigningFunctionName}"
 
 Outputs:
   BuyerKeyArn:
@@ -126,7 +137,7 @@ Outputs:
     Value: !GetAtt BuyerKey.Arn
 
   PaymentRoleArn:
-    Description: Role to assume before signing.
+    Description: Exclusive execution role for the signing Lambda.
     Value: !GetAtt PaymentRole.Arn
 
   SellerKeyArn:

@@ -1,0 +1,36 @@
+FROM public.ecr.aws/lambda/python:3.13
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1
+
+WORKDIR ${LAMBDA_TASK_ROOT}
+
+COPY payments/requirements.txt payments/requirements-runtime.txt ./payments/
+
+RUN python -m pip install \
+    --no-cache-dir \
+    --target "${LAMBDA_TASK_ROOT}" \
+    -r payments/requirements-runtime.txt
+
+COPY payments ./payments
+
+COPY seller/__init__.py \
+     seller/orders.py \
+     seller/repository.py \
+     seller/checkout_repository.py \
+     seller/financial_policy.py \
+     seller/integrated_orders.py \
+     ./seller/
+
+COPY buyer/__init__.py ./buyer/__init__.py
+COPY buyer/adapters ./buyer/adapters
+COPY buyer/core ./buyer/core
+COPY buyer/models ./buyer/models
+COPY buyer/repositories ./buyer/repositories
+COPY buyer/services ./buyer/services
+
+RUN rm -rf payments/tests \
+    && python -c "from payments.signing_bootstrap import build_runtime; from payments.lambda_handler import handler; assert handler({}, None)['error']['status_code'] == 422; print('OK: runtime importado e entrada inválida bloqueada.')"
+
+CMD ["payments.lambda_handler.handler"]

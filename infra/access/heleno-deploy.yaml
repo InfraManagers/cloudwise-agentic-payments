@@ -1,0 +1,75 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Individual federated access for Heleno to deploy CloudWise.
+
+Resources:
+  HelenoDeployRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: CloudWiseDeployHeleno
+      Description: Individual CloudWise deployment access for Heleno.
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AllowHelenoFederatedIdentity
+            Effect: Allow
+            Principal:
+              AWS: "arn:aws:iam::021019538737:root"
+            Action: sts:AssumeRole
+            Condition:
+              ArnLike:
+                aws:PrincipalArn:
+                  - "arn:aws:iam::021019538737:role/aws-reserved/sso.amazonaws.com/AWSReservedSSO_AlunoAdmin_68b2578fe1faa1fe"
+                  - "arn:aws:iam::021019538737:role/aws-reserved/sso.amazonaws.com/*/AWSReservedSSO_AlunoAdmin_68b2578fe1faa1fe"
+              StringLike:
+                aws:userid: "*:heleno.ferreira@fellowship.aircompany.ai"
+
+      Policies:
+        - PolicyName: CloudWiseDeploymentEntry
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: ReadProjectStacks
+                Effect: Allow
+                Action:
+                  - cloudformation:DescribeStacks
+                  - cloudformation:DescribeStackEvents
+                  - cloudformation:DescribeStackResource
+                  - cloudformation:ListStackResources
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/cloudwise*/*"
+                  - !Sub "arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/CloudWise*/*"
+                  - !Sub "arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/CDKToolkit/*"
+
+              - Sid: AssumeRegionalCdkDeploymentRoles
+                Effect: Allow
+                Action: sts:AssumeRole
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-hnb659fds-deploy-role-${AWS::AccountId}-${AWS::Region}"
+                  - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-hnb659fds-file-publishing-role-${AWS::AccountId}-${AWS::Region}"
+                  - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-hnb659fds-image-publishing-role-${AWS::AccountId}-${AWS::Region}"
+
+              - Sid: ReadCdkBootstrapVersion
+                Effect: Allow
+                Action: ssm:GetParameter
+                Resource: !Sub "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/cdk-bootstrap/hnb659fds/version"
+
+              - Sid: DenyDirectSigning
+                Effect: Deny
+                Action: kms:Sign
+                Resource: "*"
+
+              - Sid: DenyAssumingPaymentRole
+                Effect: Deny
+                Action: sts:AssumeRole
+                Resource: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cloudwise-payments-dev-PaymentRole-2J0r0PKv5UKl"
+
+      Tags:
+        - Key: Project
+          Value: CloudWise
+        - Key: Owner
+          Value: Heleno
+
+Outputs:
+  DeployRoleArn:
+    Value: !GetAtt HelenoDeployRole.Arn
