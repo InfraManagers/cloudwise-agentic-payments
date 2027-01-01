@@ -23,7 +23,12 @@ def load_request():
 
 
 class OrdersAPITest(unittest.TestCase):
-    def test_requests_are_blocked_without_authentication_integration(self):
+    def setUp(self):
+        initializer = patch("seller.app.initialize_order_services")
+        initializer.start()
+        self.addCleanup(initializer.stop)
+
+    def test_requests_are_blocked_without_authentication(self):
         with patch.dict(os.environ, {"SELLER_ADDRESS": ""}):
             with TestClient(app) as client:
                 response = client.post(
@@ -35,10 +40,10 @@ class OrdersAPITest(unittest.TestCase):
                         "X-User-Id": "user-luis",
                     },
                 )
-                self.assertEqual(response.status_code, 503)
+                self.assertEqual(response.status_code, 401)
 
                 response = client.get("/orders/unknown")
-                self.assertEqual(response.status_code, 503)
+                self.assertEqual(response.status_code, 401)
 
                 self.assertEqual(client.get("/offers").status_code, 200)
 
