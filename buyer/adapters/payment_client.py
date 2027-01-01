@@ -1,6 +1,7 @@
 """Authenticated HTTP client for Seller financial operations."""
 
 from typing import Any
+from uuid import UUID
 
 import httpx
 
@@ -13,6 +14,14 @@ class PaymentRejectedError(RuntimeError):
     def __init__(self, status_code: int) -> None:
         self.status_code = status_code
         super().__init__("Financial operation rejected.")
+
+
+def _validated_id(value: str) -> str:
+    """Return a canonical UUID safe for use in financial request paths."""
+    try:
+        return str(UUID(value))
+    except ValueError as exc:
+        raise PaymentRejectedError(422) from exc
 
 
 class PaymentClient:
@@ -92,7 +101,7 @@ class PaymentClient:
         )
 
     def authorize(self, order_id: str) -> dict[str, Any]:
-        return self._request("POST", f"/orders/{order_id}/authorization")
+        return self._request("POST", f"/orders/{_validated_id(order_id)}/authorization")
 
     def execute(
         self,
@@ -101,21 +110,21 @@ class PaymentClient:
     ) -> dict[str, Any]:
         return self._request(
             "POST",
-            f"/orders/{order_id}/execute",
-            payload={"authorization_id": authorization_id},
+            f"/orders/{_validated_id(order_id)}/execute",
+            payload={"authorization_id": _validated_id(authorization_id)},
         )
 
     def get_payment(self, order_id: str) -> dict[str, Any]:
-        return self._request("GET", f"/orders/{order_id}/payment")
+        return self._request("GET", f"/orders/{_validated_id(order_id)}/payment")
 
     def confirm(self, order_id: str) -> dict[str, Any]:
-        return self._request("POST", f"/orders/{order_id}/confirm")
+        return self._request("POST", f"/orders/{_validated_id(order_id)}/confirm")
 
     def get_result(self, order_id: str) -> dict[str, Any]:
-        return self._request("GET", f"/orders/{order_id}/result")
+        return self._request("GET", f"/orders/{_validated_id(order_id)}/result")
 
     def get_order(self, order_id: str) -> dict[str, Any]:
-        return self._request("GET", f"/orders/{order_id}")
+        return self._request("GET", f"/orders/{_validated_id(order_id)}")
 
     def approve(self, authorization_id: str) -> dict[str, Any]:
-        return self._request("POST", f"/authorizations/{authorization_id}/approve")
+        return self._request("POST", f"/authorizations/{_validated_id(authorization_id)}/approve")

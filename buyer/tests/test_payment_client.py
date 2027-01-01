@@ -25,19 +25,55 @@ from buyer.adapters.payment_client import (
             "/orders",
             {"task_id": "task-alpha"},
         ),
-        ("authorize", ("order-alpha",), "POST", "/orders/order-alpha/authorization", None),
+        (
+            "authorize",
+            ("11111111-1111-4111-8111-111111111111",),
+            "POST",
+            "/orders/11111111-1111-4111-8111-111111111111/authorization",
+            None,
+        ),
         (
             "execute",
-            ("order-alpha", "auth-alpha"),
+            ("11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"),
             "POST",
-            "/orders/order-alpha/execute",
-            {"authorization_id": "auth-alpha"},
+            "/orders/11111111-1111-4111-8111-111111111111/execute",
+            {"authorization_id": "22222222-2222-4222-8222-222222222222"},
         ),
-        ("get_payment", ("order-alpha",), "GET", "/orders/order-alpha/payment", None),
-        ("confirm", ("order-alpha",), "POST", "/orders/order-alpha/confirm", None),
-        ("get_result", ("order-alpha",), "GET", "/orders/order-alpha/result", None),
-        ("get_order", ("order-alpha",), "GET", "/orders/order-alpha", None),
-        ("approve", ("auth-alpha",), "POST", "/authorizations/auth-alpha/approve", None),
+        (
+            "get_payment",
+            ("11111111-1111-4111-8111-111111111111",),
+            "GET",
+            "/orders/11111111-1111-4111-8111-111111111111/payment",
+            None,
+        ),
+        (
+            "confirm",
+            ("11111111-1111-4111-8111-111111111111",),
+            "POST",
+            "/orders/11111111-1111-4111-8111-111111111111/confirm",
+            None,
+        ),
+        (
+            "get_result",
+            ("11111111-1111-4111-8111-111111111111",),
+            "GET",
+            "/orders/11111111-1111-4111-8111-111111111111/result",
+            None,
+        ),
+        (
+            "get_order",
+            ("11111111-1111-4111-8111-111111111111",),
+            "GET",
+            "/orders/11111111-1111-4111-8111-111111111111",
+            None,
+        ),
+        (
+            "approve",
+            ("22222222-2222-4222-8222-222222222222",),
+            "POST",
+            "/authorizations/22222222-2222-4222-8222-222222222222/approve",
+            None,
+        ),
     ],
 )
 def test_financial_operations(
@@ -116,7 +152,9 @@ def test_server_errors_are_not_retried(status: int) -> None:
     )
 
     with pytest.raises(PaymentUnavailableError):
-        client.execute("order-alpha", "auth-alpha")
+        client.execute(
+            "11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"
+        )
 
     assert calls == 1
 
@@ -136,7 +174,9 @@ def test_timeout_does_not_trigger_another_payment() -> None:
     )
 
     with pytest.raises(PaymentUnavailableError):
-        client.execute("order-alpha", "auth-alpha")
+        client.execute(
+            "11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"
+        )
 
     assert calls == 1
 
@@ -151,3 +191,80 @@ def test_invalid_financial_response(body: str) -> None:
 
     with pytest.raises(PaymentUnavailableError):
         client.get_budget()
+
+
+@pytest.mark.parametrize(
+    "invalid_id",
+    [
+        "../financial/budget",
+        "../../authorizations",
+        "https://external.invalid",
+        "//external.invalid",
+        "%2e%2e%2f",
+        "invalid?query=value",
+        "invalid#fragment",
+        "",
+    ],
+)
+@pytest.mark.parametrize(
+    "operation",
+    [
+        "authorize",
+        "execute",
+        "get_payment",
+        "confirm",
+        "get_result",
+        "get_order",
+        "approve",
+    ],
+)
+def test_invalid_identifier_blocks_http_request(
+    invalid_id: str,
+    operation: str,
+) -> None:
+    calls: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request)
+        return httpx.Response(200, json={"ok": True})
+
+    client = PaymentClient(
+        "https://seller.invalid",
+        "test-token",
+        transport=httpx.MockTransport(handler),
+    )
+
+    with pytest.raises(PaymentRejectedError) as error:
+        if operation == "execute":
+            client.execute(
+                invalid_id,
+                "22222222-2222-4222-8222-222222222222",
+            )
+        else:
+            getattr(client, operation)(invalid_id)
+
+    assert error.value.status_code == 422
+    assert not calls
+
+
+def test_invalid_execution_authorization_blocks_request() -> None:
+    calls: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request)
+        return httpx.Response(200, json={"ok": True})
+
+    client = PaymentClient(
+        "https://seller.invalid",
+        "test-token",
+        transport=httpx.MockTransport(handler),
+    )
+
+    with pytest.raises(PaymentRejectedError) as error:
+        client.execute(
+            "11111111-1111-4111-8111-111111111111",
+            "../invalid-authorization",
+        )
+
+    assert error.value.status_code == 422
+    assert not calls

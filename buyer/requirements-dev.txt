@@ -1,43 +1,7 @@
-
-# ============================================================
-# CloudWise - Environment Configuration Template
-# ============================================================
-# Copy this file to .env for local development.
-# Never commit real credentials, tokens or private keys.
-# ============================================================
-
-# Application
-APP_NAME=cloudwise
-APP_ENV=development
-LOG_LEVEL=INFO
-
-# AWS
-AWS_REGION=us-east-1
-
-# Amazon Bedrock
-BEDROCK_MODEL_ID=us.anthropic.claude-haiku-4-5-20251001-v1:0
-
-# Buyer API
-BUYER_HOST=127.0.0.1
-BUYER_PORT=8001
-BUYER_API_URL=http://localhost:8001
-
-# Seller API
-SELLER_HOST=127.0.0.1
-SELLER_PORT=8000
-SELLER_API_URL=http://localhost:8000
-
-# Frontend
-FRONTEND_URL=http://localhost:5173
-
-# Amazon Cognito
-COGNITO_USER_POOL_ID=
-COGNITO_CLIENT_ID=
-
-# DynamoDB
-DYNAMODB_ENDPOINT_URL=
-OWNERSHIP_TABLE_NAME=cloudwise-ownership
-
-# Payment configuration
-# Protocol and testnet settings will be defined
-# after the payment integration design is approved.
+-r requirements.txt
+pytest==9.2.0
+pytest-cov==7.1.0
+ruff==0.17.8
+mypy==2.5.0
+types-jsonschema==4.26.0.20261230
+boto3-stubs[dynamodb]==1.44.23
