@@ -28,7 +28,14 @@ async def lifespan(application: FastAPI):
     application.state.offers = offers
 
     initialize_order_services(application, offers)
-    yield
+    try:
+        yield
+    finally:
+        signing_client = getattr(
+            application.state, "signing_client", None
+        )
+        if signing_client is not None:
+            signing_client.close()
 
 
 app = FastAPI(

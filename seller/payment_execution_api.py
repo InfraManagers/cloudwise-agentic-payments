@@ -1,17 +1,18 @@
-"""Authenticated execution of previously authorized purchases."""
+"""Execução autenticada de compras previamente autorizadas."""
 
 from typing import Annotated
 
 from botocore.exceptions import BotoCoreError, ClientError
 from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import BaseModel, ConfigDict, Field
 
+from buyer.core.auth import bearer_scheme
 from payments.authorization import AuthorizationError
 from payments.checkout import CheckoutError
 from seller.access import require_principal
 from seller.orders import OrderError, Principal
 from seller.repository import RepositoryUnavailable
-
 
 router = APIRouter(tags=["Payment execution"])
 
@@ -26,10 +27,8 @@ def get_execution_service(request: Request):
     service = getattr(
         request.app.state, "payment_execution_service", None
     )
-
     if service is None:
         raise HTTPException(503, "Payment execution unavailable.")
-
     return service
 
 
@@ -39,12 +38,19 @@ async def execute_payment(
     payload: ExecutionRequest,
     principal: Annotated[Principal, Depends(require_principal)],
     service: Annotated[object, Depends(get_execution_service)],
+    credentials: Annotated[
+        HTTPAuthorizationCredentials | None,
+        Depends(bearer_scheme),
+    ],
 ):
     try:
         return await service.execute(
             principal,
             order_id,
             payload.authorization_id,
+            access_token=(
+                credentials.credentials if credentials else None
+            ),
         )
     except (AuthorizationError, CheckoutError, OrderError) as error:
         raise HTTPException(
