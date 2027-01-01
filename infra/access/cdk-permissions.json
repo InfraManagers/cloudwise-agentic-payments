@@ -525,6 +525,14 @@
                   "kms:ResourceAliases": "alias/aws/dynamodb"
                 }
               }
+            },
+            {
+              "Sid": "ReadCdkBootstrapVersion",
+              "Effect": "Allow",
+              "Action": [
+                "ssm:GetParameters"
+              ],
+              "Resource": "arn:aws:ssm:us-east-1:631570928305:parameter/cdk-bootstrap/hnb659fds/version"
             }
           ]
         }
