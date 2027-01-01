@@ -3,6 +3,9 @@ import * as cognito from 'aws-cdk-lib/aws-cognito';
 import * as dynamodb from 'aws-cdk-lib/aws-dynamodb';
 import { Construct } from 'constructs';
 import { BuyerAgentCore } from './agentcore';
+import { BackendRoles } from './backend-roles';
+import { BackendApi } from './backend-api';
+import * as iam from 'aws-cdk-lib/aws-iam';
 
 export class InfraStack extends cdk.Stack {
   public readonly userPool: cognito.UserPool;
@@ -10,6 +13,9 @@ export class InfraStack extends cdk.Stack {
   public readonly ownershipTable: dynamodb.Table;
   public readonly ordersTable: dynamodb.Table;
   public readonly buyerAgentCore: BuyerAgentCore;
+  public readonly backendRoles: BackendRoles;
+  public readonly sellerApi: BackendApi;
+  public readonly buyerApi: BackendApi;
 
   constructor(scope: Construct, id: string, props?: cdk.StackProps) {
     super(scope, id, props);
@@ -64,18 +70,90 @@ export class InfraStack extends cdk.Stack {
       'cloudwise-orders',
     );
 
-    const sellerApiUrl = new cdk.CfnParameter(
+    this.backendRoles = new BackendRoles(this, 'BackendRoles', {
+      ownershipTable: this.ownershipTable,
+      ordersTable: this.ordersTable,
+    });
+
+    const frontendUrl = new cdk.CfnParameter(this, 'FrontendUrl', {
+      type: 'String',
+      default: 'http://localhost:5173',
+      description: 'Allowed frontend origin',
+      allowedPattern: 'https://[^/]+|http://localhost:5173',
+    });
+
+    const financialPolicies = new cdk.CfnParameter(
       this,
-      'SellerApiUrl',
+      'FinancialPolicies',
       {
         type: 'String',
-        description: 'HTTPS endpoint of the CloudWise Seller API',
-        allowedPattern: 'https://.+',
+        default: '{}',
+        noEcho: true,
+        description: 'Operator-controlled testnet financial policies',
       },
     );
 
-    this.buyerAgentCore = new BuyerAgentCore(this, 'BuyerAgentCore', {
-      sellerApiUrl: sellerApiUrl.valueAsString,
+    const signingFunctionArn = new cdk.CfnParameter(
+      this,
+      'SigningFunctionArn',
+      {
+        type: 'String',
+        default: '',
+        description: 'Private signing Lambda ARN',
+      },
+    );
+
+    const sharedEnvironment = {
+      APP_ENV: 'production',
+      LOG_LEVEL: 'INFO',
+      COGNITO_USER_POOL_ID: this.userPool.userPoolId,
+      COGNITO_CLIENT_ID: this.userPoolClient.userPoolClientId,
+      OWNERSHIP_TABLE_NAME: this.ownershipTable.tableName,
+    };
+
+    this.sellerApi = new BackendApi(this, 'SellerApi', {
+      service: 'seller',
+      role: this.backendRoles.sellerRole,
+      environment: {
+        ...sharedEnvironment,
+        SELLER_ORDERS_TABLE: this.ordersTable.tableName,
+        CLOUDWISE_FINANCIAL_POLICIES:
+          financialPolicies.valueAsString,
+        PAYMENTS_SIGNING_FUNCTION_ARN:
+          signingFunctionArn.valueAsString,
+        BASE_SEPOLIA_RPC_URL:
+          'https://base-sepolia-rpc.publicnode.com',
+      },
+    });
+
+    this.buyerAgentCore = new BuyerAgentCore(
+      this,
+      'BuyerAgentCore',
+      {
+        sellerApiUrl: this.sellerApi.endpoint.url,
+      },
+    );
+
+    this.backendRoles.buyerRole.addToPrincipalPolicy(
+      new iam.PolicyStatement({
+        actions: ['bedrock-agentcore:InvokeAgentRuntime'],
+        resources: [
+          this.buyerAgentCore.runtime.attrAgentRuntimeArn,
+          `${this.buyerAgentCore.runtime.attrAgentRuntimeArn}/runtime-endpoint/*`,
+        ],
+      }),
+    );
+
+    this.buyerApi = new BackendApi(this, 'BuyerApi', {
+      service: 'buyer',
+      role: this.backendRoles.buyerRole,
+      environment: {
+        ...sharedEnvironment,
+        SELLER_API_URL: this.sellerApi.endpoint.url,
+        FRONTEND_URL: frontendUrl.valueAsString,
+        AGENTCORE_RUNTIME_ARN:
+          this.buyerAgentCore.runtime.attrAgentRuntimeArn,
+      },
     });
 
     new cdk.CfnOutput(this, 'AgentCoreRuntimeArn', {

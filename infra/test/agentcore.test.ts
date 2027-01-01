@@ -45,7 +45,10 @@ describe('CloudWise AgentCore Infrastructure', () => {
           BEDROCK_MODEL_ID:
             'us.anthropic.claude-haiku-4-5-20251001-v1:0',
           SELLER_API_URL: {
-            Ref: 'SellerApiUrl',
+            'Fn::GetAtt': [
+              Match.stringLikeRegexp('^SellerApiFunctionFunctionUrl'),
+              'FunctionUrl',
+            ],
           },
           LOG_LEVEL: 'INFO',
         },
@@ -76,7 +79,15 @@ describe('CloudWise AgentCore Infrastructure', () => {
 
   test('does not grant financial permissions', () => {
     const policies = template.findResources('AWS::IAM::Policy');
-    const serialized = JSON.stringify(policies);
+    const agentPolicies = Object.fromEntries(
+      Object.entries(policies).filter(([id]) =>
+        id.startsWith('BuyerAgentCore'),
+      ),
+    );
+
+    expect(Object.keys(agentPolicies).length).toBeGreaterThan(0);
+
+    const serialized = JSON.stringify(agentPolicies);
 
     expect(serialized).not.toContain('kms:Sign');
     expect(serialized).not.toContain('kms:*');
