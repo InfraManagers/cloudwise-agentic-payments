@@ -74,10 +74,52 @@ CASES = [
     ('existing DynamoDB maintenance preserved', ['dynamodb:DescribeContinuousBackups', 'dynamodb:UpdateContinuousBackups', 'dynamodb:DescribeTimeToLive', 'dynamodb:UpdateTimeToLive'], [f'arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/cloudwise-orders', f'arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/cloudwise-ownership'], [], 'allowed'),
 ]
 
+def hierarchy_cases(matrix):
+    resources = matrix['resources']
+    action_types = matrix['action_resource_types']
+    # Compute the parent/child closure independently of the grants in the policy.
+    creation_types = set(action_types['CreateWorkloadIdentity']) | set(action_types['CreateAgentRuntimeEndpoint'])
+    assert creation_types <= set(action_types['TagResource'])
+    assert 'workload-identity-directory' in creation_types
+    cases = []
+    for short, kinds in action_types.items():
+        if short == 'CreateAgentRuntime':
+            continue
+        phase = 'creation' if short.startswith('Create') else 'existing'
+        profiles = [tags] if short == 'TagResource' or short.startswith('Create') else [[]]
+        if short in {'CreateWorkloadIdentity', 'CreateAgentRuntimeEndpoint'}:
+            profiles.append([])
+        for kind in kinds:
+            arn = resources[kind][phase]
+            for entries in profiles:
+                cases.append((f'matrix {short} / {kind} / {phase} / {"tags" if entries else "no request tags"}', ['bedrock-agentcore:' + short], [arn], entries, 'allowed'))
+    for kind in action_types['TagResource']:
+        cases.append((f'transitive creation tagging / {kind}', ['bedrock-agentcore:TagResource'], [resources[kind]['creation']], tags, 'allowed'))
+    directory = resources['workload-identity-directory']['existing']
+    own_identity = resources['workload-identity']['existing']
+    for arn, label in [(directory, 'directory parent'), (own_identity, 'owned identity child')]:
+        cases.extend([
+            (f'{label} tagging without request-tag context', ['bedrock-agentcore:TagResource'], [arn], [], 'allowed'),
+            (f'{label} tagging with wrong requested project is blocked', ['bedrock-agentcore:TagResource'], [arn], wrong_tags, 'implicitDeny'),
+            (f'{label} retagging another project is blocked', ['bedrock-agentcore:TagResource'], [arn], context(**{'aws:RequestTag/Project':'CloudWise','aws:ResourceTag/Project':'OtherProject'}), 'implicitDeny'),
+            (f'{label} metadata operations on foreign project are blocked', ['bedrock-agentcore:ListTagsForResource','bedrock-agentcore:UntagResource'], [arn], context(**{'aws:ResourceTag/Project':'OtherProject'}), 'implicitDeny'),
+        ])
+    other_directory = directory.rsplit('/',1)[0] + '/other'
+    for action in ['TagResource','UntagResource','ListTagsForResource','CreateWorkloadIdentity','DeleteWorkloadIdentity']:
+        cases.append((f'other identity directory blocked for {action}', ['bedrock-agentcore:' + action], [other_directory], tags, 'implicitDeny'))
+    for account,region in [('021019538737',REGION),(ACCOUNT,'us-west-2')]:
+        foreign = f'arn:aws:bedrock-agentcore:{region}:{account}:workload-identity-directory/default'
+        cases.append(('foreign account/region parent tagging is blocked '+foreign, ['bedrock-agentcore:TagResource'], [foreign], tags, 'implicitDeny'))
+    cases.append(('native AgentCore payment APIs remain blocked', ['bedrock-agentcore:ProcessPayment','bedrock-agentcore:AuthorizePaymentIntent','bedrock-agentcore:CreatePaymentManager'], ['*'], [], 'implicitDeny'))
+    return cases
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--candidate', type=Path)
+    parser.add_argument('--matrix', type=Path, default=Path(__file__).with_name('agentcore-authorization-matrix.json'))
     args = parser.parse_args()
+    matrix = json.loads(args.matrix.read_text())
+    cases = CASES + hierarchy_cases(matrix)
     common = {'PolicySourceArn': ROLE}
     operation = 'simulate-principal-policy'
     if args.candidate:
@@ -109,9 +151,9 @@ def main():
                 raise RuntimeError(label + ': boundary did not allow the operation')
             return f'OK: {label} -> {expected}'
         with ThreadPoolExecutor(max_workers=3) as executor:
-            for message in executor.map(run, enumerate(CASES)):
+            for message in executor.map(run, enumerate(cases)):
                 print(message, flush=True)
-    print(f'ALL {len(CASES)} IAM CHECKS PASSED. No AWS resources were modified.', flush=True)
+    print(f'ALL {len(cases)} IAM CHECKS PASSED. No AWS resources were modified.', flush=True)
 
 if __name__ == '__main__':
     main()

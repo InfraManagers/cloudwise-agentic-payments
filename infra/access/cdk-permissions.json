@@ -290,8 +290,7 @@
                 "iam:DeleteRole",
                 "iam:UpdateRole*",
                 "iam:UpdateAssumeRolePolicy",
-                "iam:TagRole",
-                "iam:UntagRole",
+                "iam:*TagRole",
                 "iam:CreateRole",
                 "iam:PutRolePermissionsBoundary"
               ],
@@ -354,9 +353,7 @@
                 "cognito-idp:UpdateUserPool",
                 "cognito-idp:DeleteUserPool",
                 "cognito-idp:*UserPoolClient",
-                "cognito-idp:TagResource",
-                "cognito-idp:UntagResource",
-                "cognito-idp:ListTagsForResource"
+                "cognito-idp:*Tag*Resource"
               ],
               "Resource": "arn:aws:cognito-idp:us-east-1:631570928305:userpool/*"
             },
@@ -369,9 +366,7 @@
                 "dynamodb:DescribeTable",
                 "dynamodb:*ContinuousBackups",
                 "dynamodb:*TimeToLive",
-                "dynamodb:TagResource",
-                "dynamodb:UntagResource",
-                "dynamodb:ListTagsOfResource"
+                "dynamodb:*Tag*Resource"
               ],
               "Resource": [
                 "arn:aws:dynamodb:us-east-1:631570928305:table/cloudwise-ownership",
@@ -384,9 +379,8 @@
                 "lambda:CreateFunction",
                 "lambda:DeleteFunction",
                 "lambda:GetFunction",
-                "lambda:GetFunctionConfiguration",
+                "lambda:*FunctionConfiguration",
                 "lambda:UpdateFunctionCode",
-                "lambda:UpdateFunctionConfiguration",
                 "lambda:GetPolicy",
                 "lambda:AddPermission",
                 "lambda:RemovePermission",
@@ -395,8 +389,7 @@
                 "lambda:ListTags",
                 "lambda:*FunctionConcurrency",
                 "lambda:*FunctionUrlConfig",
-                "lambda:GetRuntimeManagementConfig",
-                "lambda:PutRuntimeManagementConfig"
+                "lambda:*RuntimeManagementConfig"
               ],
               "Resource": [
                 "arn:aws:lambda:us-east-1:631570928305:function:cloudwise-buyer-api-dev",
@@ -409,9 +402,7 @@
                 "logs:CreateLogGroup",
                 "logs:DeleteLogGroup",
                 "logs:*RetentionPolicy",
-                "logs:TagResource",
-                "logs:UntagResource",
-                "logs:ListTagsForResource"
+                "logs:*Tag*Resource"
               ],
               "Resource": [
                 "arn:aws:logs:us-east-1:631570928305:log-group:/aws/lambda/cloudwise-buyer-api-dev",
@@ -526,11 +517,22 @@
             },
             {
               "Effect": "Allow",
-              "Action": "bedrock-agentcore:DeleteWorkloadIdentity",
+              "Action": [
+                "bedrock-agentcore:DeleteWorkloadIdentity",
+                "bedrock-agentcore:ListTagsForResource",
+                "bedrock-agentcore:UntagResource",
+                "bedrock-agentcore:TagResource"
+              ],
               "Resource": [
                 "arn:aws:bedrock-agentcore:us-east-1:631570928305:workload-identity-directory/default",
                 "arn:aws:bedrock-agentcore:us-east-1:631570928305:workload-identity-directory/default/workload-identity/cloudwise_buyer_agent-*"
-              ]
+              ],
+              "Condition": {
+                "StringEqualsIfExists": {
+                  "aws:ResourceTag/Project": "CloudWise",
+                  "aws:RequestTag/Project": "CloudWise"
+                }
+              }
             }
           ]
         }
