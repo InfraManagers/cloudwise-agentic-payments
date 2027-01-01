@@ -1,0 +1,109 @@
+{
+  "schema_version": 1,
+  "account": "631570928305",
+  "region": "us-east-1",
+  "source": "https://docs.aws.amazon.com/service-authorization/latest/reference/list_bedrock-agentcore.html",
+  "resources": {
+    "runtime": {
+      "creation": "arn:aws:bedrock-agentcore:us-east-1:631570928305:runtime/*",
+      "existing": "arn:aws:bedrock-agentcore:us-east-1:631570928305:runtime/cloudwise_buyer_agent-0123456789"
+    },
+    "runtime-endpoint": {
+      "creation": "arn:aws:bedrock-agentcore:us-east-1:631570928305:runtime/*/runtime-endpoint/*",
+      "existing": "arn:aws:bedrock-agentcore:us-east-1:631570928305:runtime/cloudwise_buyer_agent-0123456789/runtime-endpoint/DEFAULT"
+    },
+    "workload-identity-directory": {
+      "creation": "arn:aws:bedrock-agentcore:us-east-1:631570928305:workload-identity-directory/default",
+      "existing": "arn:aws:bedrock-agentcore:us-east-1:631570928305:workload-identity-directory/default"
+    },
+    "workload-identity": {
+      "creation": "arn:aws:bedrock-agentcore:us-east-1:631570928305:workload-identity-directory/default/workload-identity/*",
+      "existing": "arn:aws:bedrock-agentcore:us-east-1:631570928305:workload-identity-directory/default/workload-identity/cloudwise_buyer_agent-0123456789"
+    }
+  },
+  "action_resource_types": {
+    "CreateAgentRuntime": [],
+    "CreateAgentRuntimeEndpoint": [
+      "runtime"
+    ],
+    "CreateWorkloadIdentity": [
+      "workload-identity",
+      "workload-identity-directory"
+    ],
+    "GetAgentRuntime": [
+      "runtime"
+    ],
+    "GetAgentRuntimeEndpoint": [
+      "runtime",
+      "runtime-endpoint"
+    ],
+    "UpdateAgentRuntime": [
+      "runtime"
+    ],
+    "UpdateAgentRuntimeEndpoint": [
+      "runtime",
+      "runtime-endpoint"
+    ],
+    "DeleteAgentRuntime": [
+      "runtime"
+    ],
+    "DeleteAgentRuntimeEndpoint": [
+      "runtime",
+      "runtime-endpoint"
+    ],
+    "DeleteWorkloadIdentity": [
+      "workload-identity",
+      "workload-identity-directory"
+    ],
+    "TagResource": [
+      "runtime",
+      "runtime-endpoint",
+      "workload-identity",
+      "workload-identity-directory"
+    ],
+    "UntagResource": [
+      "runtime",
+      "runtime-endpoint",
+      "workload-identity",
+      "workload-identity-directory"
+    ],
+    "ListTagsForResource": [
+      "runtime",
+      "runtime-endpoint",
+      "workload-identity",
+      "workload-identity-directory"
+    ]
+  },
+  "transitive_dependencies": {
+    "CreateAgentRuntime": [
+      "CreateAgentRuntimeEndpoint",
+      "CreateWorkloadIdentity",
+      "TagResource",
+      "iam:PassRole"
+    ],
+    "CreateAgentRuntimeEndpoint": [
+      "TagResource"
+    ],
+    "CreateWorkloadIdentity": [
+      "TagResource"
+    ],
+    "UpdateAgentRuntime": [
+      "UpdateAgentRuntimeEndpoint",
+      "TagResource",
+      "UntagResource",
+      "iam:PassRole"
+    ],
+    "DeleteAgentRuntime": [
+      "DeleteAgentRuntimeEndpoint",
+      "DeleteWorkloadIdentity"
+    ]
+  },
+  "conditional_dependencies_not_enabled": {
+    "iam:CreateServiceLinkedRole": "AWSServiceRoleForBedrockAgentCoreRuntimeIdentity already exists",
+    "bedrock-agentcore:PassCapacityProvider": "No custom capacity provider",
+    "iam:PassWorkloadIdentityTemplate": "No workloadIdentityTemplateArn",
+    "s3:GetObject / s3:GetObjectVersion": "Artifact is an ECR container image",
+    "ec2 / vpc-lattice": "networkMode is PUBLIC",
+    "secretsmanager:GetSecretValue": "No credential provider or OAuth secret configured"
+  }
+}
