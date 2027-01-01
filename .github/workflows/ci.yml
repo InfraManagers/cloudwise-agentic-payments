@@ -286,3 +286,40 @@ jobs:
 
       - name: Run Seller and Payments tests
         run: python -m pytest seller/tests payments/tests -q
+
+  infrastructure-validation:
+    name: Infrastructure Validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    defaults:
+      run:
+        working-directory: infra
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: infra/package-lock.json
+
+      - name: Install infrastructure dependencies
+        run: npm ci
+
+      - name: Audit infrastructure dependencies
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Build infrastructure
+        run: npm run build
+
+      - name: Run infrastructure tests
+        run: npm test -- --runInBand
+
+      - name: Synthesize CloudFormation templates
+        run: npx cdk synth --no-lookups --quiet

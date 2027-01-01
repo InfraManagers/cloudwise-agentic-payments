@@ -26,6 +26,8 @@ class Settings(BaseSettings):
     aws_region: str = "us-east-1"
     bedrock_model_id: str = "us.anthropic.claude-haiku-4-5-20251001-v1:0"
 
+    agentcore_runtime_arn: str = ""
+
     cognito_user_pool_id: str = ""
     cognito_client_id: str = ""
     dynamodb_endpoint_url: str = ""
