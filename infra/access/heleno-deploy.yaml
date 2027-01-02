@@ -116,14 +116,20 @@ Resources:
               - amplify:ListBranches
             Resource: !Sub "arn:${AWS::Partition}:amplify:${AWS::Region}:${AWS::AccountId}:apps/${FrontendAppId}"
 
-          - Sid: PublishCloudWiseFrontendMain
+          - Sid: ReadCloudWiseFrontendMain
             Effect: Allow
             Action:
               - amplify:GetBranch
-              - amplify:CreateDeployment
               - amplify:StartDeployment
               - amplify:ListJobs
             Resource: !Sub "arn:${AWS::Partition}:amplify:${AWS::Region}:${AWS::AccountId}:apps/${FrontendAppId}/branches/main"
+
+          - Sid: CreateCloudWiseFrontendDeployment
+            Effect: Allow
+            Action: amplify:CreateDeployment
+            Resource:
+              - !Sub "arn:${AWS::Partition}:amplify:${AWS::Region}:${AWS::AccountId}:apps/${FrontendAppId}/branches/main"
+              - !Sub "arn:${AWS::Partition}:amplify:${AWS::Region}:${AWS::AccountId}:apps/${FrontendAppId}/branches/main/deployments/*"
 
           - Sid: ReadCloudWiseFrontendJobs
             Effect: Allow
