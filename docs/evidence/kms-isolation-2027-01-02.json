@@ -1,0 +1,275 @@
+{
+  "checked_at_utc": "2027-01-02T18:00:20.904738+00:00",
+  "account": "631570928305",
+  "region": "us-east-1",
+  "method": "Read live configuration + IAM principal simulation + existing CloudTrail events. No new signing requests.",
+  "configuration_checks": [
+    {
+      "check": "Expected AWS account",
+      "passed": true
+    },
+    {
+      "check": "Buyer Lambda uses expected dedicated role",
+      "passed": true
+    },
+    {
+      "check": "Seller Lambda uses expected dedicated role",
+      "passed": true
+    },
+    {
+      "check": "Payments Lambda uses expected dedicated role",
+      "passed": true
+    },
+    {
+      "check": "Buyer, Seller and Payments roles are distinct",
+      "passed": true
+    },
+    {
+      "check": "Signer uses expected Buyer KMS key",
+      "passed": true
+    },
+    {
+      "check": "Buyer has CloudWiseRuntimeBoundary",
+      "passed": true
+    },
+    {
+      "check": "Seller has CloudWiseRuntimeBoundary",
+      "passed": true
+    },
+    {
+      "check": "PaymentRole trust permits only Lambda service",
+      "passed": true
+    },
+    {
+      "check": "Buyer KMS key enabled with SIGN_VERIFY/ECC_SECG_P256K1",
+      "passed": true
+    },
+    {
+      "check": "Seller KMS key enabled with SIGN_VERIFY/ECC_SECG_P256K1",
+      "passed": true
+    },
+    {
+      "check": "Buyer key explicitly denies signing outside PaymentRole",
+      "passed": true
+    },
+    {
+      "check": "Seller receive-only key explicitly denies all signing",
+      "passed": true
+    },
+    {
+      "check": "PaymentRole signing allow restricted to private function ARN",
+      "passed": true
+    },
+    {
+      "check": "PaymentRole signing deny covers absent or different function ARN",
+      "passed": true
+    },
+    {
+      "check": "No successful Buyer-key signing by other roles in inspected window",
+      "passed": true
+    },
+    {
+      "check": "Existing successful signing by PaymentRole observed",
+      "passed": true
+    },
+    {
+      "check": "Every inspected successful Sign used credentials issued to private signer",
+      "passed": true
+    }
+  ],
+  "simulations": [
+    {
+      "check": "Buyer cannot sign Buyer key",
+      "role": "arn:aws:iam::631570928305:role/cloudwise-buyer-api-dev",
+      "action": "kms:Sign",
+      "resource": "arn:aws:kms:us-east-1:631570928305:key/50d82dd0-f140-42e5-908b-8c65afa51882",
+      "source_function_arn": "arn:aws:lambda:us-east-1:631570928305:function:cloudwise-buyer-api-dev",
+      "decision": "explicitDeny",
+      "boundary": {
+        "AllowedByPermissionsBoundary": false
+      }
+    },
+    {
+      "check": "Buyer stays denied with signer source in simulator",
+      "role": "arn:aws:iam::631570928305:role/cloudwise-buyer-api-dev",
+      "action": "kms:Sign",
+      "resource": "arn:aws:kms:us-east-1:631570928305:key/50d82dd0-f140-42e5-908b-8c65afa51882",
+      "source_function_arn": "arn:aws:lambda:us-east-1:631570928305:function:cloudwise-payment-signer-dev",
+      "decision": "explicitDeny",
+      "boundary": {
+        "AllowedByPermissionsBoundary": false
+      }
+    },
+    {
+      "check": "Buyer cannot assume PaymentRole",
+      "role": "arn:aws:iam::631570928305:role/cloudwise-buyer-api-dev",
+      "action": "sts:AssumeRole",
+      "resource": "arn:aws:iam::631570928305:role/cloudwise-payments-dev-PaymentRole-2J0r0PKv5UKl",
+      "source_function_arn": null,
+      "decision": "explicitDeny",
+      "boundary": {
+        "AllowedByPermissionsBoundary": false
+      }
+    },
+    {
+      "check": "Buyer cannot pass PaymentRole",
+      "role": "arn:aws:iam::631570928305:role/cloudwise-buyer-api-dev",
+      "action": "iam:PassRole",
+      "resource": "arn:aws:iam::631570928305:role/cloudwise-payments-dev-PaymentRole-2J0r0PKv5UKl",
+      "source_function_arn": null,
+      "decision": "explicitDeny",
+      "boundary": {
+        "AllowedByPermissionsBoundary": false
+      }
+    },
+    {
+      "check": "Seller cannot sign Buyer key",
+      "role": "arn:aws:iam::631570928305:role/cloudwise-seller-api-dev",
+      "action": "kms:Sign",
+      "resource": "arn:aws:kms:us-east-1:631570928305:key/50d82dd0-f140-42e5-908b-8c65afa51882",
+      "source_function_arn": "arn:aws:lambda:us-east-1:631570928305:function:cloudwise-seller-api-dev",
+      "decision": "explicitDeny",
+      "boundary": {
+        "AllowedByPermissionsBoundary": false
+      }
+    },
+    {
+      "check": "Seller stays denied with signer source in simulator",
+      "role": "arn:aws:iam::631570928305:role/cloudwise-seller-api-dev",
+      "action": "kms:Sign",
+      "resource": "arn:aws:kms:us-east-1:631570928305:key/50d82dd0-f140-42e5-908b-8c65afa51882",
+      "source_function_arn": "arn:aws:lambda:us-east-1:631570928305:function:cloudwise-payment-signer-dev",
+      "decision": "explicitDeny",
+      "boundary": {
+        "AllowedByPermissionsBoundary": false
+      }
+    },
+    {
+      "check": "Seller cannot assume PaymentRole",
+      "role": "arn:aws:iam::631570928305:role/cloudwise-seller-api-dev",
+      "action": "sts:AssumeRole",
+      "resource": "arn:aws:iam::631570928305:role/cloudwise-payments-dev-PaymentRole-2J0r0PKv5UKl",
+      "source_function_arn": null,
+      "decision": "explicitDeny",
+      "boundary": {
+        "AllowedByPermissionsBoundary": false
+      }
+    },
+    {
+      "check": "Seller cannot pass PaymentRole",
+      "role": "arn:aws:iam::631570928305:role/cloudwise-seller-api-dev",
+      "action": "iam:PassRole",
+      "resource": "arn:aws:iam::631570928305:role/cloudwise-payments-dev-PaymentRole-2J0r0PKv5UKl",
+      "source_function_arn": null,
+      "decision": "explicitDeny",
+      "boundary": {
+        "AllowedByPermissionsBoundary": false
+      }
+    },
+    {
+      "check": "Payments without function source denied",
+      "role": "arn:aws:iam::631570928305:role/cloudwise-payments-dev-PaymentRole-2J0r0PKv5UKl",
+      "action": "kms:Sign",
+      "resource": "arn:aws:kms:us-east-1:631570928305:key/50d82dd0-f140-42e5-908b-8c65afa51882",
+      "source_function_arn": null,
+      "decision": "explicitDeny",
+      "boundary": null
+    },
+    {
+      "check": "Payments can read Buyer public key",
+      "role": "arn:aws:iam::631570928305:role/cloudwise-payments-dev-PaymentRole-2J0r0PKv5UKl",
+      "action": "kms:GetPublicKey",
+      "resource": "arn:aws:kms:us-east-1:631570928305:key/50d82dd0-f140-42e5-908b-8c65afa51882",
+      "source_function_arn": "arn:aws:lambda:us-east-1:631570928305:function:cloudwise-payment-signer-dev",
+      "decision": "allowed",
+      "boundary": null
+    },
+    {
+      "check": "Seller can invoke private signer",
+      "role": "arn:aws:iam::631570928305:role/cloudwise-seller-api-dev",
+      "action": "lambda:InvokeFunction",
+      "resource": "arn:aws:lambda:us-east-1:631570928305:function:cloudwise-payment-signer-dev",
+      "source_function_arn": null,
+      "decision": "allowed",
+      "boundary": {
+        "AllowedByPermissionsBoundary": true
+      }
+    },
+    {
+      "check": "Buyer cannot directly invoke private signer",
+      "role": "arn:aws:iam::631570928305:role/cloudwise-buyer-api-dev",
+      "action": "lambda:InvokeFunction",
+      "resource": "arn:aws:lambda:us-east-1:631570928305:function:cloudwise-payment-signer-dev",
+      "source_function_arn": null,
+      "decision": "implicitDeny",
+      "boundary": {
+        "AllowedByPermissionsBoundary": false
+      }
+    }
+  ],
+  "key_policy_sha256": {
+    "buyer": "973a4f704e59032cbbd0f21269b1b8ea8b62a35b46b6691e7c6b572edd3452dd",
+    "seller": "4613305e5adcd7ff347f6cc0b5034945012c0682760b0ebb5556d24d90b74a8d"
+  },
+  "positive_simulation_diagnostic": {
+    "decision": "explicitDeny",
+    "matched_statements": [
+      {
+        "SourcePolicyId": "role_cloudwise-payments-dev-PaymentRole-2J0r0PKv5UKl_CloudWiseBuyerKeyAccess",
+        "SourcePolicyType": "IAM Policy",
+        "StartPosition": {
+          "Line": 1,
+          "Column": 516
+        },
+        "EndPosition": {
+          "Line": 1,
+          "Column": 828
+        }
+      }
+    ],
+    "source_context_supplied": "arn:aws:lambda:us-east-1:631570928305:function:cloudwise-payment-signer-dev"
+  },
+  "simulator_context_probe": {
+    "decision": "explicitDeny",
+    "matched_statements": [
+      {
+        "SourcePolicyId": "PolicyInputList.1",
+        "SourcePolicyType": "IAM Policy",
+        "StartPosition": {
+          "Line": 1,
+          "Column": 194
+        },
+        "EndPosition": {
+          "Line": 1,
+          "Column": 416
+        }
+      }
+    ],
+    "context_supplied": true
+  },
+  "existing_sign_events": [
+    {
+      "event_id": "9f6823a4-d476-4003-833a-6bfb8cdf1118",
+      "time_utc": "2027-01-02T16:47:56Z",
+      "role": "arn:aws:iam::631570928305:role/cloudwise-payments-dev-PaymentRole-2J0r0PKv5UKl",
+      "success": true,
+      "error_code": null,
+      "credentials_issued_to": "arn:aws:lambda:us-east-1:631570928305:function:cloudwise-payment-signer-dev"
+    },
+    {
+      "event_id": "c9a56eeb-566e-4742-81a7-56f41319da7c",
+      "time_utc": "2027-01-02T15:09:44Z",
+      "role": "arn:aws:iam::631570928305:role/cloudwise-payments-dev-PaymentRole-2J0r0PKv5UKl",
+      "success": true,
+      "error_code": null,
+      "credentials_issued_to": "arn:aws:lambda:us-east-1:631570928305:function:cloudwise-payment-signer-dev"
+    }
+  ],
+  "limitations": [
+    "IAM simulation does not send a live KMS request and is not a full end-to-end authorization proof.",
+    "Key policies were inspected separately; they are not implicitly included as KMS resource policies by principal simulation.",
+    "CloudTrail evidence covers the inspected UTC time window; no additional signature requests were generated.",
+    "Positive KMS simulation with lambda:SourceFunctionArn returned explicitDeny despite supplied context. A diagnostic Null-source probe is recorded separately; its result does not establish the cause of the discrepancy. This is not counted as a passing positive test; existing real Sign events provide the positive runtime evidence."
+  ],
+  "result": "passed_with_documented_simulator_limitation"
+}
