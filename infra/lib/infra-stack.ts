@@ -103,6 +103,20 @@ export class InfraStack extends cdk.Stack {
       },
     );
 
+        const sellerAddress = new cdk.CfnParameter(
+      this,
+      'SellerAddress',
+      {
+        type: 'String',
+        default: '',
+        description: 'Authorized Seller wallet address on Base Sepolia',
+        allowedPattern:
+          '^(?:|0x(?!(?:1{40}|0{40})$)[0-9a-fA-F]{40})$',
+        constraintDescription:
+          'Provide an empty value or a valid non-placeholder EVM address.',
+      },
+    );
+
     const sharedEnvironment = {
       APP_ENV: 'production',
       LOG_LEVEL: 'INFO',
@@ -117,6 +131,7 @@ export class InfraStack extends cdk.Stack {
       environment: {
         ...sharedEnvironment,
         SELLER_ORDERS_TABLE: this.ordersTable.tableName,
+        SELLER_ADDRESS: sellerAddress.valueAsString,
         CLOUDWISE_FINANCIAL_POLICIES:
           financialPolicies.valueAsString,
         PAYMENTS_SIGNING_FUNCTION_ARN:

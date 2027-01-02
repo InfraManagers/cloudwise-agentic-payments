@@ -80,12 +80,15 @@ describe('CloudWise Backend APIs', () => {
     });
   });
 
-  test('connects Seller to private signing runtime', () => {
+  test('connects Seller to private signing runtime and recipient', () => {
     template.hasResourceProperties('AWS::Lambda::Function', {
       FunctionName: 'cloudwise-seller-api-dev',
       Environment: {
         Variables: Match.objectLike({
           SELLER_ORDERS_TABLE: Match.anyValue(),
+          SELLER_ADDRESS: {
+            Ref: 'SellerAddress',
+          },
           PAYMENTS_SIGNING_FUNCTION_ARN: {
             Ref: 'SigningFunctionArn',
           },
@@ -95,6 +98,55 @@ describe('CloudWise Backend APIs', () => {
         }),
       },
     });
+  });
+
+  test('disables Seller offers by default', () => {
+    template.hasParameter('SellerAddress', {
+      Type: 'String',
+      Default: '',
+      AllowedPattern:
+        '^(?:|0x(?!(?:1{40}|0{40})$)[0-9a-fA-F]{40})$',
+    });
+  });
+
+  test('validates Seller recipient address constraints', () => {
+    const parameter =
+      template.toJSON().Parameters.SellerAddress;
+
+    const pattern = new RegExp(parameter.AllowedPattern);
+
+    expect(pattern.test('')).toBe(true);
+
+    expect(
+      pattern.test(
+        '0x12189efF203Be540a71552D257e54c1DAF0C3F80',
+      ),
+    ).toBe(true);
+
+    expect(pattern.test(`0x${'1'.repeat(40)}`)).toBe(false);
+    expect(pattern.test(`0x${'0'.repeat(40)}`)).toBe(false);
+    expect(pattern.test(`0x${'g'.repeat(40)}`)).toBe(false);
+    expect(pattern.test(`0x${'a'.repeat(39)}`)).toBe(false);
+    expect(pattern.test(`0x${'a'.repeat(41)}`)).toBe(false);
+    expect(pattern.test('invalid-address')).toBe(false);
+  });
+
+  test('does not inject Seller recipient into Buyer API', () => {
+    const functions = template.findResources(
+      'AWS::Lambda::Function',
+      {
+        Properties: {
+          FunctionName: 'cloudwise-buyer-api-dev',
+        },
+      },
+    );
+
+    expect(Object.keys(functions)).toHaveLength(1);
+
+    for (const fn of Object.values(functions)) {
+      expect(fn.Properties.Environment.Variables)
+        .not.toHaveProperty('SELLER_ADDRESS');
+    }
   });
 
   test('denies financial authorizations by default', () => {
