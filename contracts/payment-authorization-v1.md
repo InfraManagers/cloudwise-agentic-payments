@@ -2,8 +2,9 @@
 
 ## Estado
 
-Implementação validada em testes unitários e com DynamoDB Local.
-Integração com autenticação, endpoints e assinatura KMS ainda pendente.
+Implementação integrada com Cognito, endpoints autenticados e signer KMS
+privado. Compras automática e com aprovação humana foram validadas na AWS;
+cenários negativos e de concorrência também possuem testes automatizados.
 
 ## Regras financeiras
 
@@ -60,7 +61,10 @@ AuthorizationService:
 - revoke: revoga e libera reserva ainda não consumida.
 - budget: consulta os valores do orçamento.
 
-Esses métodos ainda não são endpoints públicos.
+Essas operações são expostas por rotas autenticadas do Seller:
+POST /financial/budget/configure, GET /financial/budget,
+POST /orders/{order_id}/authorization e
+POST /authorizations/{authorization_id}/approve ou /revoke.
 Política e pedido são carregados pelo backend.
 Identidade e aprovação não podem vir livremente do chat.
 
@@ -72,12 +76,21 @@ Identidade e aprovação não podem vir livremente do chat.
 Nesta versão do MVP, orçamento e histórico de autorizações
 ficam em um registro por empresa, com limite de tamanho.
 
-## Pendências
+## Consumo, confirmação e recuperação
 
-- Conectar a identidade autenticada.
-- Implementar consumo atômico da autorização antes da assinatura.
-- Registrar confirmação do gasto e reconciliar pagamentos incertos.
-- Integrar aprovação ao frontend e operações ao Buyer.
+SigningAuthorizationService reivindica a autorização atomicamente antes da
+assinatura. Uma autorização consumida não pode ser revogada ou reutilizada
+para uma segunda assinatura. A reserva permanece até confirmação segura.
+FulfillmentStore confirma gasto, pedido, pagamento, plano e comprovante de
+forma atômica. Tentativas incertas exigem reconciliação, não nova cobrança.
 
-Não conectar validate diretamente ao KMS: a etapa de consumo
-precisa impedir reutilização e revogação após início da assinatura.
+FinancialPolicyProvider obtém a configuração controlada pelo operador de
+CLOUDWISE_FINANCIAL_POLICIES. Ela deve ser idêntica no Seller e no signer.
+A atualização do parâmetro de ambiente preserva o orçamento; a operação
+configure autenticada instala a nova versão no estado persistido. Buyer
+executa essa configuração antes de preparar a contratação.
+
+O consumo e a assinatura estão conectados por create_checkout_payload e
+AuthorizedKmsSigner. validate isoladamente não consome autorização nem
+concede permissão para assinar. As evidências e os limites dos testes estão
+em [technical-validation.md](../docs/technical-validation.md).

@@ -8,11 +8,12 @@ Não há compartilhamento entre usuários neste MVP.
 
 ## Jornada
 
-1. Usuário convidado faz login pelo Cognito.
+1. Usuário cadastra sua conta e faz login pelo Cognito.
 2. Backend identifica o usuário pelo sub do token validado.
 3. Se não houver empresa vinculada, o frontend apresenta o cadastro.
 4. Backend gera o company_id e registra o usuário proprietário.
-5. Usuário informa infraestrutura AWS, necessidades e políticas.
+5. Usuário informa infraestrutura AWS e necessidades; a política financeira
+   é provisionada pelo operador e aplicada pelo backend.
 6. O agente analisa os dados e atua dentro das autorizações concedidas.
 
 Login não concede autorização automática para gastar.
@@ -36,17 +37,21 @@ Login não concede autorização automática para gastar.
 - O chat não pode trocar a empresa, o proprietário ou ampliar permissões.
 - Sem política financeira válida, nenhuma assinatura de pagamento é permitida.
 
-## Integração pendente
+## Integração implementada
 
-Alinhar com Heleno:
-- Persistência do cadastro e do vínculo com o usuário.
-- Consulta confiável da propriedade da empresa e da tarefa.
-- Transporte autenticado desse contexto entre os componentes.
+O Buyer expõe GET/POST /company e persiste o vínculo exclusivo em DynamoDB.
+Tarefas autenticadas são criadas por POST /tasks e consultadas por seu ID.
+Seller e signer consultam os mesmos registros de propriedade, usando o
+usuário obtido do token Cognito validado. O frontend oferece cadastro inicial,
+entrada de infraestrutura e aprovação explícita das compras.
 
-Alinhar com Paulo:
-- Tela de cadastro inicial.
-- Entrada dos dados de infraestrutura.
-- Configuração de políticas e aprovação de compras.
+As chamadas Buyer → Seller usam o access token no cabeçalho Authorization.
+Seller → signer usa IAM InvokeFunction privado com o mesmo token no contrato
+restrito do worker. Nenhum desses transportes aceita trocar a identidade por
+um company_id livre no corpo.
 
-Esta decisão define o fluxo. O cadastro e sua integração ainda
-precisam ser implementados.
+Uma empresa nova só pode comprar após o operador provisionar sua política
+nos dois serviços. O cadastro, sozinho, não concede orçamento ou assinatura.
+
+Validação de isolamento entre empresas na AWS está registrada em
+[technical-validation.md](../docs/technical-validation.md).

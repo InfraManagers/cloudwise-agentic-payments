@@ -47,8 +47,9 @@ Run from the repository root:
 - Shared JSON Schema validation
 - Automated tests and strict static typing
 
-Authentication, decision-making, payment orchestration,
-persistence and AWS deployment are planned for subsequent stages.
+Cognito authentication, exclusive company registration, persisted tasks,
+AgentCore analysis and authenticated Seller/Payments orchestration are
+implemented and deployed on AWS. See [technical validation](../docs/technical-validation.md).
 
 Schema validation does not grant purchase authorization.
 
@@ -111,7 +112,8 @@ returns a deterministic explanation.
 
 - POST /analysis
 - Available in development only.
-- Production access remains disabled until authenticated integration.
+- This standalone route remains disabled in production.
+- Production analysis uses authenticated POST /tasks and GET /tasks/{task_id}.
 - Invalid assessments return HTTP 422.
 - Seller catalog failures return HTTP 503.
 
@@ -135,7 +137,7 @@ with simulated infrastructure metrics and costs.
 Both scenarios require a Bedrock explanation and verify that no
 purchase or payment is authorized or executed.
 
-### Validation checkpoint
+### Historical validation checkpoint before authenticated integration
 
 - 62 automated tests passed.
 - 97.22% combined statement and branch coverage.
@@ -149,4 +151,23 @@ Estimated savings do not guarantee application performance.
 Generated explanations may contain inaccuracies.
 Structured deterministic decisions remain authoritative.
 Technical validation is required before infrastructure changes.
-Authenticated task ownership and financial integration are pending.
+Authenticated task ownership and financial integration are implemented.
+The Buyer uses the user access token for Seller calls; Seller delegates KMS
+signing to a private worker. Automatic and human-approved purchases have AWS
+evidence. Lost-response and concurrency checks are identified separately as
+automated tests in the technical validation document.
+
+## Authenticated workflow
+
+- GET/POST /company resolves or registers the exclusive company.
+- POST /tasks analyzes and persists the infrastructure task; GET /tasks/{task_id} retrieves it.
+- POST /tasks/{task_id}/purchase/prepare configures budget, order and authorization.
+- POST /tasks/{task_id}/purchase/run orchestrates the eligible purchase.
+- POST /tasks/{task_id}/purchase/approve records the owner's explicit approval.
+- POST /tasks/{task_id}/purchase/execute requests authorized execution.
+- POST /tasks/{task_id}/purchase/confirm verifies and consumes the confirmed plan.
+- GET /tasks/{task_id}/purchase/{order_id}/status and /result recover existing state.
+
+Protected calls require a valid Cognito access token. A new company needs an
+operator-provisioned policy shared by Seller and signer. Configure FRONTEND_URL
+for the deployed browser origin and AGENTCORE_RUNTIME_ARN for cloud analysis.

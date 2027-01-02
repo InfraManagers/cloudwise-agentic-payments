@@ -23,8 +23,11 @@ nunca volta para a simulação por conta própria.
 
 A entrada usa o Cognito com SRP, como o cliente público criado no CDK.
 
-Hoje o backend na AWS só aceita pedidos vindos de http://localhost:5173. Em
-outro endereço, o parâmetro `FrontendUrl` do CDK precisa apontar para ele.
+O backend permite a origem configurada no parâmetro `FrontendUrl` do CDK.
+No ambiente publicado, ela deve corresponder à origem HTTPS do Amplify;
+http://localhost:5173 é a configuração padrão para desenvolvimento local.
+As variáveis VITE são incorporadas no build. Depois de alterá-las, é
+necessário gerar e publicar outro build para atualizar a versão hospedada.
 
 As compras de uma empresa nova só funcionam depois que o time configura os
 limites dela no servidor. Os códigos necessários (`company_id` e
