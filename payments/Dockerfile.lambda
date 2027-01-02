@@ -14,6 +14,7 @@ RUN python -m pip install \
     -r payments/requirements-runtime.txt
 
 COPY payments ./payments
+COPY contracts ./contracts
 
 COPY seller/__init__.py \
      seller/orders.py \
@@ -31,6 +32,6 @@ COPY buyer/repositories ./buyer/repositories
 COPY buyer/services ./buyer/services
 
 RUN rm -rf payments/tests \
-    && python -c "from payments.signing_bootstrap import build_runtime; from payments.lambda_handler import handler; assert handler({}, None)['error']['status_code'] == 422; print('OK: runtime importado e entrada inválida bloqueada.')"
+    && python -c "from payments.signing_bootstrap import build_runtime; from payments.lambda_handler import handler; from seller.orders import OrderService; from payments.policy import order_validator; OrderService(offers={}, can_access_task=lambda *_: False); order_validator(); assert handler({}, None)['error']['status_code'] == 422; print('OK: contratos carregados, serviço de pedidos construído e entrada inválida bloqueada sem acessar AWS.')"
 
 CMD ["payments.lambda_handler.handler"]
