@@ -1,6 +1,16 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Description: Individual federated access for Heleno to deploy CloudWise.
 
+Parameters:
+  FrontendAppId:
+    Type: String
+    Default: ""
+    Description: Existing CloudWise Amplify app ID; empty keeps publication disabled.
+    AllowedPattern: "(^$|d[a-z0-9]{1,19})"
+
+Conditions:
+  FrontendEnabled: !Not [!Equals [!Ref FrontendAppId, ""]]
+
 Resources:
   HelenoDeployRole:
     Type: AWS::IAM::Role
@@ -80,6 +90,45 @@ Resources:
           Value: CloudWise
         - Key: Owner
           Value: Heleno
+
+  FrontendPublisherPermissions:
+    Type: AWS::IAM::Policy
+    Condition: FrontendEnabled
+    Properties:
+      PolicyName: CloudWiseFrontendPublisher
+      Roles:
+        - !Ref HelenoDeployRole
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: ListRegionalAmplifyApps
+            Effect: Allow
+            Action: amplify:ListApps
+            Resource: "*"
+            Condition:
+              StringEquals:
+                aws:RequestedRegion: us-east-1
+
+          - Sid: ReadCloudWiseFrontendApp
+            Effect: Allow
+            Action:
+              - amplify:GetApp
+              - amplify:ListBranches
+            Resource: !Sub "arn:${AWS::Partition}:amplify:${AWS::Region}:${AWS::AccountId}:apps/${FrontendAppId}"
+
+          - Sid: PublishCloudWiseFrontendMain
+            Effect: Allow
+            Action:
+              - amplify:GetBranch
+              - amplify:CreateDeployment
+              - amplify:StartDeployment
+              - amplify:ListJobs
+            Resource: !Sub "arn:${AWS::Partition}:amplify:${AWS::Region}:${AWS::AccountId}:apps/${FrontendAppId}/branches/main"
+
+          - Sid: ReadCloudWiseFrontendJobs
+            Effect: Allow
+            Action: amplify:GetJob
+            Resource: !Sub "arn:${AWS::Partition}:amplify:${AWS::Region}:${AWS::AccountId}:apps/${FrontendAppId}/branches/main/jobs/*"
 
 Outputs:
   DeployRoleArn:
