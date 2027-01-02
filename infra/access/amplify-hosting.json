@@ -1,0 +1,131 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "CloudWise static frontend with manual Amplify Hosting publishing.",
+  "Rules": {
+    "ProjectEnvironment": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Equals": [
+              {
+                "Ref": "AWS::AccountId"
+              },
+              "631570928305"
+            ]
+          },
+          "AssertDescription": "Deploy only to the CloudWise project account."
+        },
+        {
+          "Assert": {
+            "Fn::Equals": [
+              {
+                "Ref": "AWS::Region"
+              },
+              "us-east-1"
+            ]
+          },
+          "AssertDescription": "Deploy only in us-east-1."
+        }
+      ]
+    }
+  },
+  "Resources": {
+    "FrontendApp": {
+      "Type": "AWS::Amplify::App",
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain",
+      "Properties": {
+        "Name": "cloudwise-frontend-dev",
+        "Platform": "WEB",
+        "Description": "Static Vite frontend, manually uploaded build, no Git repository.",
+        "CustomRules": [
+          {
+            "Source": "</^[^.]+$|\\.(?!(css|gif|ico|jpg|jpeg|js|png|txt|svg|woff|woff2|ttf|map|json|webp|avif|wasm)$)([^.]+$)/>",
+            "Target": "/index.html",
+            "Status": "200"
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "Project",
+            "Value": "CloudWise"
+          },
+          {
+            "Key": "Environment",
+            "Value": "dev"
+          }
+        ]
+      }
+    },
+    "FrontendBranch": {
+      "Type": "AWS::Amplify::Branch",
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain",
+      "Properties": {
+        "AppId": {
+          "Fn::GetAtt": [
+            "FrontendApp",
+            "AppId"
+          ]
+        },
+        "BranchName": "main",
+        "EnableAutoBuild": false,
+        "EnablePullRequestPreview": false,
+        "Stage": "PRODUCTION",
+        "Tags": [
+          {
+            "Key": "Project",
+            "Value": "CloudWise"
+          },
+          {
+            "Key": "Environment",
+            "Value": "dev"
+          }
+        ]
+      }
+    }
+  },
+  "Outputs": {
+    "AppId": {
+      "Value": {
+        "Fn::GetAtt": [
+          "FrontendApp",
+          "AppId"
+        ]
+      }
+    },
+    "AppArn": {
+      "Value": {
+        "Fn::GetAtt": [
+          "FrontendApp",
+          "Arn"
+        ]
+      }
+    },
+    "BranchName": {
+      "Value": {
+        "Fn::GetAtt": [
+          "FrontendBranch",
+          "BranchName"
+        ]
+      }
+    },
+    "FrontendUrl": {
+      "Value": {
+        "Fn::Join": [
+          "",
+          [
+            "https://main.",
+            {
+              "Fn::GetAtt": [
+                "FrontendApp",
+                "DefaultDomain"
+              ]
+            },
+            "/"
+          ]
+        ]
+      }
+    }
+  }
+}
