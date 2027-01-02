@@ -7,7 +7,7 @@ agentic payments.
 
 ## Project Status
 
-Under active development.
+Functional MVP deployed on AWS. Core technical validation completed on January 2, 2027. Business evaluation and final presentation are being consolidated.
 
 Developed by the InfraManagers team for the Agentic Payments Hackathon.
 
@@ -59,31 +59,23 @@ or security policies through conversational instructions.
 The initial MVP will prioritize existing cloud infrastructure
 optimization within the same cloud provider.
 
-### Infrastructure Categories
+### Implemented Infrastructure Scope
 
-- Compute and hosting: Amazon EC2 and Amazon Lightsail.
-- Messaging: Amazon MQ and Amazon SQS.
-- Object storage: Amazon S3 storage classes.
+- Amazon EC2 infrastructure sizing and optimization.
+- Comparison of compatible offers within the same cloud provider.
+- Deterministic capacity requirements and financial controls.
+- Purchase and simulated application of an optimization plan.
 
-Compute and hosting will be prioritized for the initial
-end-to-end implementation.
+Infrastructure profiles, workload measurements and commercial
+prices are simulated. Authentication, agent execution, financial
+authorization, payment settlement and AWS deployment are functional.
 
-Additional infrastructure categories may be included after
-the mandatory requirements are satisfied.
+Additional infrastructure categories and real production
+resource modifications are outside the validated MVP scope.
 
-Infrastructure profiles, workloads, and commercial pricing
-will use clearly identified simulated data.
+## Implemented Architecture
 
-The application, agent execution, authorization controls,
-payment integration, authentication, and cloud deployment
-are intended to be functional.
-
-Real cloud infrastructure migration and production resource
-modification are outside the initial MVP scope.
-
-## Planned Architecture
-
-The platform will include the following components:
+The platform includes the following components:
 
 ### Buyer Agent
 
@@ -116,7 +108,7 @@ persistence, observability, security, and service integration.
 
 ## Technology Stack
 
-| Component | Planned Technology |
+| Component | Technology |
 | --- | --- |
 | Buyer Agent | Python 3.12 |
 | Agent Framework | Strands Agents |
@@ -141,8 +133,31 @@ Seller contracts:
 - Network: Base Sepolia (eip155:84532).
 - Asset: testnet USDC.
 
-The checkout and settlement mechanisms remain subject to
-integration and end-to-end validation.
+Checkout and settlement were validated through two confirmed testnet purchases on AWS.
+
+## AWS Deployment and Technical Validation
+
+- [Hosted CloudWise application](https://main.d3tefr6tcnw4cr.amplifyapp.com/)
+- [AWS deployment guide](docs/architecture/aws-deployment.md)
+- [Architecture and integration](docs/architecture/integration.md)
+- [Security architecture](docs/architecture/security.md)
+- [Technical validation and transaction evidence](docs/technical-validation.md)
+
+The validated AWS environment includes Amplify Hosting, Cognito,
+Lambda, DynamoDB, Bedrock, AgentCore Runtime and KMS-backed signing.
+
+The payment protocol is x402 v2 using testnet USDC on Base Sepolia.
+It supports programmatic payment requirements and settlement
+without exposing private signing keys to the Buyer Agent.
+
+Two purchases were confirmed: one autonomous purchase and one
+requiring explicit human approval.
+
+The hosted application was validated independently of the local
+Buyer, Seller and frontend development servers.
+
+The frontend improvements merged in PR #30 require a final manual
+Amplify deployment before they are available in the hosted version.
 
 ## Local Service Endpoints
 
@@ -183,7 +198,7 @@ For shared integration contracts, see
 
 ## Security and Financial Controls
 
-The platform is designed to implement:
+The platform implements:
 
 - Authenticated user access and data isolation.
 - Explicit financial authorization.
@@ -203,7 +218,7 @@ should be used during development.
 
 ## Validation Scenarios
 
-The following scenarios are planned for the final demonstration.
+The following scenarios support the final demonstration.
 
 ### Scenario 1 — Successful Authorized Purchase
 
@@ -266,8 +281,7 @@ security analysis, and documented integration contracts.
 
 ## Getting Started
 
-Detailed setup, execution, testing, and deployment
-instructions will be added as the components are implemented.
+Use the component documentation and AWS deployment guide for setup, execution, testing, and deployment.
 
 ### Initial Prerequisites
 
