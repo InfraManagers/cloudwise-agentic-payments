@@ -10,6 +10,7 @@ import {
 } from 'react';
 import type { CloudWiseApi } from '../api/client';
 import type { Assessment, Company, PurchaseResult, Task } from '../api/types';
+import { readAll } from './limited';
 import type { PurchaseUpdate } from './purchase';
 import {
   loadWorkspace,
@@ -71,15 +72,15 @@ export function WorkspaceProvider({ api, company, signOut, children }: Props) {
     let active = true;
     const records = initial.current;
     async function load() {
-      const read = await Promise.allSettled(records.map((r) => api.getTask(r.task_id)));
-      const paid = await Promise.allSettled(
-        records
-          .filter((r) => r.stage === 'done' && r.order_id)
-          .map((r) => api.getResult(r.task_id, r.order_id ?? '')),
+      const paid = records.filter((r) => r.stage === 'done' && r.order_id);
+      const stillOpen = () => active;
+      const found = await readAll(records, (r) => api.getTask(r.task_id), stillOpen);
+      const receipts = await readAll(
+        paid,
+        (r) => api.getResult(r.task_id, r.order_id ?? ''),
+        stillOpen,
       );
       if (!active) return;
-      const found = read.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
-      const receipts = paid.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
       setTasks((old) => ({
         ...old,
         ...Object.fromEntries(found.map((t) => [t.task_id, t])),
@@ -88,7 +89,7 @@ export function WorkspaceProvider({ api, company, signOut, children }: Props) {
         ...old,
         ...Object.fromEntries(receipts.map((r) => [r.order.task_id, r])),
       }));
-      setUnavailable(read.length - found.length + paid.length - receipts.length);
+      setUnavailable(records.length - found.length + paid.length - receipts.length);
       setLoading(false);
     }
     void load();

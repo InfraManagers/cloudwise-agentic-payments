@@ -535,6 +535,14 @@ input[aria-invalid] {
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 16px 24px;
 }
+.codes dt {
+  color: var(--muted);
+}
+.codes dd {
+  margin: 2px 0 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
 .card-arrow {
   display: grid;
   place-items: center;
@@ -753,11 +761,15 @@ th small {
 
 /* Conversa */
 .messages {
+  position: relative;
+  max-height: 560px;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 .message {
+  flex-shrink: 0;
   max-width: 92%;
   padding: 10px 14px;
   border-radius: 8px;
@@ -769,6 +781,32 @@ th small {
 }
 .message p {
   white-space: pre-line;
+}
+.message.agent {
+  max-width: 100%;
+}
+.rich {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.rich h3 {
+  margin-top: 6px;
+  font-size: 1rem;
+}
+.rich ul,
+.rich ol {
+  margin: 0;
+  padding-left: 22px;
+}
+.rich table {
+  font-size: 0.875rem;
+}
+.rich th,
+.rich td {
+  padding: 6px 10px 6px 0;
+  text-align: left;
+  overflow-wrap: normal;
 }
 .message.person {
   align-self: flex-end;

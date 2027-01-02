@@ -18,6 +18,17 @@ export function actionTitle(task: Task): string {
     : `Trocar ${before} GB por ${after} GB de memória`;
 }
 
+/** A opção mais barata que serviria, quando só falta ela voltar ao catálogo. */
+export const waitingForCatalog = (task: Task): OfferEvaluation | undefined =>
+  task.analysis.decision.action === 'maintain'
+    ? task.analysis.decision.evaluations
+        .filter(
+          (e) =>
+            e.technically_compatible && !e.available && e.monthly_savings_brl_cents > 0,
+        )
+        .sort((a, b) => a.monthly_cost_brl_cents - b.monthly_cost_brl_cents)[0]
+    : undefined;
+
 /** Motivo de cada opção na tabela de comparação, em linguagem simples. */
 export function optionVerdict(
   option: OfferEvaluation,

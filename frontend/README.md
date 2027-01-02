@@ -23,6 +23,13 @@ nunca volta para a simulação por conta própria.
 
 A entrada usa o Cognito com SRP, como o cliente público criado no CDK.
 
+Hoje o backend na AWS só aceita pedidos vindos de http://localhost:5173. Em
+outro endereço, o parâmetro `FrontendUrl` do CDK precisa apontar para ele.
+
+As compras de uma empresa nova só funcionam depois que o time configura os
+limites dela no servidor. Os códigos necessários (`company_id` e
+`owner_user_id`) aparecem em "Regras de compra", com um botão para copiar.
+
 ## Verificações
 
     npm run lint

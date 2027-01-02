@@ -1,6 +1,7 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { Task } from '../api/types';
 import { useWorkspace } from '../store/workspace';
+import { RichText } from './RichText';
 import { Button } from './ui';
 
 interface Message {
@@ -32,6 +33,14 @@ export function Chat({ task }: { task: Task }) {
   ]);
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
+  const log = useRef<HTMLDivElement>(null);
+
+  // Leva à mensagem mais nova, mas abre a análise pelo começo.
+  useEffect(() => {
+    const last = log.current?.querySelector<HTMLElement>('.message:last-of-type');
+    if (log.current && last && messages.length > 1)
+      log.current.scrollTop = last.offsetTop;
+  }, [messages.length]);
 
   async function send(event: FormEvent) {
     event.preventDefault();
@@ -62,11 +71,11 @@ export function Chat({ task }: { task: Task }) {
   return (
     <section className="panel chat" aria-labelledby="chat-title">
       <h2 id="chat-title">Pergunte ao agente</h2>
-      <div className="messages" role="log" aria-live="polite">
+      <div className="messages" ref={log} role="log" aria-live="polite" tabIndex={0}>
         {messages.map((m) => (
           <div key={m.id} className={`message ${m.from}`}>
             <b>{m.from === 'person' ? 'Você' : m.source ? SOURCE[m.source] : 'Agente'}</b>
-            <p>{m.text}</p>
+            {m.from === 'agent' ? <RichText text={m.text} /> : <p>{m.text}</p>}
           </div>
         ))}
         {busy && <p className="hint">O agente está respondendo...</p>}
