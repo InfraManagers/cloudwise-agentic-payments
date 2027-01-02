@@ -1,6 +1,6 @@
 # Contrato de integração — Seller e Payments v1
 
-Status: proposta para revisão da equipe.
+Status: contrato implementado na integração validada na AWS em 02/01/2027.
 
 ## 1. Escopo
 
@@ -17,7 +17,7 @@ A compra não altera recursos reais na conta AWS do cliente.
 
 - API com JSON e campos em inglês.
 - Identificadores são textos opacos gerados pelo backend.
-- Datas usam ISO 8601 em UTC.
+- Datas usam ISO 8601 com fuso horário; registros gerados pelo backend usam UTC.
 - Valores BRL usam centavos inteiros.
 - Valores USDC usam unidades inteiras, serializadas como texto.
 - USDC possui seis casas decimais: "1000000" representa 1 USDC.
@@ -161,7 +161,7 @@ Timeout ou perda de resposta não comprovam falha definitiva.
 Antes de nova tentativa, o sistema reconcilia a tentativa existente.
 A idempotência do pedido não substitui a reconciliação financeira.
 
-A implementação x402 deverá vincular a tentativa ao pedido e impedir
+A implementação x402 vincula a tentativa ao pedido e impede
 que o mesmo pagamento libere pedidos diferentes.
 Apenas conferir valor e destinatário não estabelece esse vínculo.
 
@@ -203,38 +203,35 @@ O comprovante vincula:
 Confirmação financeira e entrega são eventos distintos.
 Os registros permitem identificar pagamento confirmado sem entrega.
 
-## 10. Superfície inicial da API
+## 10. Superfície implementada da API do Seller
 
-Catálogo:
+Catálogo público:
 
+- GET /health
 - GET /offers
 - GET /offers/{offer_id}
 
-Pedidos:
+Operações autenticadas:
 
-- POST /orders
-- GET /orders/{order_id}
+- POST /orders e GET /orders/{order_id}
+- POST /financial/budget/configure e GET /financial/budget
+- POST /orders/{order_id}/authorization
+- POST /authorizations/{authorization_id}/approve e /revoke
+- GET /orders/{order_id}/checkout?authorization_id=...
+- POST /orders/{order_id}/execute
+- GET /orders/{order_id}/payment
+- POST /orders/{order_id}/confirm
+- GET /orders/{order_id}/result, /plan, /receipt e /audit
 
-Entrega e comprovante:
+A entrega é consultada por /plan; /result reúne os registros persistidos.
+Criar ou consultar um pedido não executa automaticamente um pagamento.
+O checkout sem PAYMENT-SIGNATURE retorna HTTP 402 com os requisitos x402.
+Registrar um hash não confirma o pagamento nem libera a entrega.
 
-- GET /orders/{order_id}/delivery
-- GET /orders/{order_id}/receipt
-
-Criar um pedido não executa automaticamente um pagamento.
-
-Rotas de pagamento e aprovação serão especificadas ao integrar
-o fluxo x402 e a autenticação.
-
-Respostas previstas:
-
-- 401: identidade ausente ou inválida.
-- 404: recurso inexistente ou não acessível à empresa.
-- 409: conflito de versão, estado ou chave de idempotência.
-- 422: entrada inválida, insuficiente ou incompatível.
-- 503: dependência indisponível.
-
-A recuperação da entrega exige pedido pago e acesso autorizado.
-O desafio HTTP 402 será definido na rota de compra do fluxo x402.
+Respostas incluem 401 para identidade inválida, 404 para recurso inexistente
+ou não acessível, 409 para conflitos de estado/condições, 422 para entrada
+inválida e 503 para dependência indisponível. Pagamento pendente retorna 202;
+o resultado confirmado pode retornar 200.
 
 ## 11. Identidade e isolamento
 
@@ -243,26 +240,24 @@ O vínculo entre usuário e empresa é obtido de uma fonte confiável.
 Não confiar em company_id informado livremente pelo cliente.
 
 Acesso a pedidos, entregas e comprovantes é limitado à empresa autorizada.
-O mecanismo de autenticação entre Buyer e Seller ainda será alinhado.
+Buyer encaminha o access token Cognito ao Seller no cabeçalho Authorization.
+Seller e signer revalidam a identidade e resolvem propriedade nos registros
+confiáveis. A chamada ao signer é privada, autorizada por IAM, e carrega
+somente access_token, order_id e authorization_id.
 
-## 12. Pendências de integração
+## 12. Integração e configuração
 
-Alinhar com Heleno:
+A integração usa Cognito para identidade, DynamoDB para propriedade e estado,
+HTTP autenticado entre Buyer e Seller, e Lambda InvokeFunction privado para
+a assinatura. O frontend apresenta aprovação, estado e comprovante.
 
-- Claims ou consulta usados para identificar empresa e usuário.
-- Autenticação das chamadas internas Buyer → Seller e Payments.
-- Endpoint e sequência exatos do checkout x402.
-- Persistência e recursos AWS.
-- Forma segura de solicitar assinatura ao módulo Payments.
+Rede, ativo e destinatário permitidos são fixados pelo backend do MVP. A
+política financeira por empresa é provisionada pelo operador e deve ser
+idêntica no Seller e no signer. O catálogo usa SELLER_ADDRESS correspondente
+à carteira autorizada. Preços de infraestrutura permanecem simulados.
 
-Alinhar com Paulo:
-
-- Campos exibidos na comparação e no resultado.
-- Tela de aprovação humana.
-- Exibição dos estados pendentes e do comprovante.
-
-Limites, preços e margens de capacidade serão definidos no catálogo
-e nas políticas de demonstração.
+Evidências, testes automatizados e limitações da demonstração estão em
+[technical-validation.md](../docs/technical-validation.md).
 
 ## 13. Esquemas concretos
 
@@ -287,7 +282,7 @@ de uma oferta nem concedem autorização de compra.
 
 ## 14. Regras de aplicação
 
-Além da validação dos esquemas, o código deverá verificar:
+Além da validação dos esquemas, a implementação verifica:
 
 - Identidade, vínculo com a empresa e propriedade da tarefa.
 - Disponibilidade e versão da oferta.
@@ -307,9 +302,9 @@ Além da validação dos esquemas, o código deverá verificar:
 Assinaturas, tokens e payloads sensíveis não fazem parte
 dos registros públicos definidos nestes contratos.
 
-Dados internos necessários à reconciliação serão definidos
-na implementação e terão acesso restrito.
+Dados internos de reconciliação são persistidos com acesso restrito
+e não integram os registros públicos de negócio.
 
-Os endpoints de aprovação e checkout, o mecanismo de autenticação
-entre serviços e a identificação confiável da empresa
-continuam pendentes de alinhamento com Heleno.
+Os endpoints, o transporte autenticado e a identificação confiável da empresa
+estão implementados. Alterações futuras exigem revisão dos contratos e dos
+consumidores; o chat não concede autoridade financeira.

@@ -2,7 +2,8 @@
 
 ## 1. Status
 
-Proposed architecture under active development.
+Implemented MVP deployed on AWS and technically validated on 2027-01-02.
+See [technical validation](../technical-validation.md) for evidence and limits.
 
 The MVP prioritizes the mandatory hackathon requirements.
 Existing Seller implementations and shared contracts must be
@@ -19,7 +20,7 @@ Infrastructure configurations, workload data, and infrastructure
 prices are simulated.
 
 Agent execution, authentication, payment settlement on testnet,
-persistence, and cloud deployment are intended to be functional.
+persistence and cloud hosting are functional. Infrastructure changes remain simulated.
 
 ## 3. MVP Scope
 
@@ -124,9 +125,9 @@ Responsibilities:
 
 ### 4.6 Payments
 
-Proposed protocol: x402 v2, exact scheme.
+Implemented protocol: x402 v2, exact scheme.
 
-Proposed network: Base Sepolia (eip155:84532).
+Network: Base Sepolia (eip155:84532).
 
 Asset: testnet USDC.
 
@@ -142,8 +143,8 @@ Responsibilities:
 - Prevent duplicate settlement.
 - Provide confirmed transaction evidence.
 
-The checkout interface and settlement mechanism require
-integration validation.
+Checkout, independent settlement verification and delivery were validated
+through autonomous and human-approved purchases on AWS.
 
 ## 5. Shared Contracts
 
@@ -163,24 +164,21 @@ Infrastructure costs and purchased plan prices are separate values.
 
 ## 6. Logical AWS Architecture
 
-Planned services:
+- Amplify Hosting serves the static React/Vite frontend through HTTPS.
+- Cognito authenticates users through a public app client and SRP.
+- Buyer and Seller run in separate Lambda containers with Function URLs.
+- Protected application routes validate Cognito access JWTs in Python.
+- AgentCore Runtime hosts the Strands agent; Bedrock provides inference.
+- DynamoDB stores ownership/tasks and orders/financial state in separate tables.
+- Seller delegates signing through synchronous IAM-authorized invocation of a private Lambda.
+- Only the private signer uses PaymentRole and the Buyer KMS signing key.
+- CloudWatch records operational logs; CloudTrail provides KMS audit evidence.
+- CDK manages the platform; CloudFormation templates manage the financial
+  infrastructure, signing runtime, deployment access and manual frontend hosting.
 
-- Amazon Cognito for authentication.
-- Amazon API Gateway for backend access.
-- Amazon Bedrock for model inference.
-- Amazon Bedrock AgentCore Runtime for agent execution,
-  subject to deployment feasibility.
-- AWS Lambda for backend integration where appropriate.
-- Amazon DynamoDB for operational persistence.
-- Amazon CloudWatch for logs and observability.
-- AWS IAM for least-privilege access.
-- AWS CDK for infrastructure provisioning.
-
-Frontend hosting, Seller hosting, service authentication,
-and runtime topology will be finalized after AWS permission
-and deployment feasibility validation.
-
-The final deployment must operate without local services.
+The validated application runs without local development services. The
+backend entry points are Lambda Function URLs with application authentication.
+API Gateway and a JWT authorizer are not part of the deployed topology.
 
 ## 7. Local Development
 
@@ -262,33 +260,25 @@ fees must be reported separately.
 
 Optional improvements must not delay mandatory requirements.
 
-## 12. Pending Integration Decisions
+## 12. Remaining Delivery Work
 
-- Buyer-to-Seller service authentication.
-- Trusted user-to-company association.
-- Task ownership validation.
-- Shared technical compatibility policies.
-- Checkout and payment reconciliation interfaces.
-- Testnet settlement configuration.
-- AWS deployment topology and permissions.
-- Final evaluation dataset and business assumptions.
+- Consolidate the business evaluation dataset, methodology, costs and ROI.
+- Confirm publication of the final reviewed frontend build.
+- Collect final screenshots, demo recording and presentation material.
 
-## Architecture Planning Baseline
+Integration, authentication, task ownership, durable financial authorization,
+private signing, payment confirmation and plan delivery are implemented.
+Lost-response and concurrency scenarios have automated evidence; the AWS
+exercise demonstrated repeated confirmation of a fulfilled order.
 
-The architecture planning baseline was consolidated on 2026-12-30.
+## Architecture History and References
 
-The following documents define the current integration, security and
-deployment strategy:
+The initial planning baseline was consolidated on 2026-12-30. These documents
+now describe the implementation validated on 2027-01-02:
 
 - [Integration Architecture](integration.md)
 - [Security Architecture](security.md)
 - [AWS Deployment Architecture](aws-deployment.md)
+- [Technical validation and limitations](../technical-validation.md)
 
-AWS Amplify Hosting is the preferred frontend hosting option due to
-the observed CloudFront SCP restriction.
-
-Payments integration will reuse the existing x402 v2 and AWS KMS
-implementation rather than duplicate financial execution logic.
-
-The architecture remains subject to implementation, team alignment,
-AWS provisioning permissions and end-to-end validation.
+The implementation reuses the existing x402 v2 and KMS financial components.

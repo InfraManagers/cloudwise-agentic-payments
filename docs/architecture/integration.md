@@ -2,8 +2,8 @@
 
 ## Status
 
-Architecture planning baseline. Implementation and end-to-end validation
-are pending.
+Implemented integration validated on AWS on 2027-01-02.
+See [technical validation](../technical-validation.md) for transaction references.
 
 ## Component Boundaries
 
@@ -21,7 +21,9 @@ are pending.
 | Seller | http://localhost:8000 |
 | Frontend | http://localhost:5173 |
 
-Production endpoints will be defined during AWS deployment.
+AWS entry points are Buyer and Seller Lambda Function URLs. Obtain the
+current addresses from the cloudwise-platform stack outputs. The frontend
+is hosted at https://main.d3tefr6tcnw4cr.amplifyapp.com/.
 
 ## Shared Contracts
 
@@ -50,8 +52,8 @@ Technical and financial eligibility must be evaluated deterministically.
 The language model interprets user intent, orchestrates tools and explains
 decisions.
 
-A proposed capacity headroom of 20 percent remains subject to team
-alignment.
+The implemented capacity headroom is 20 percent, rounded upward and
+combined with the declared minimum requirements.
 
 The Buyer may recommend purchasing a plan, maintaining the current
 configuration, requesting additional information or rejecting an
@@ -66,29 +68,38 @@ The existing Seller contracts define the following operations:
 - POST /orders
 - GET /orders/{order_id}
 
-Delivery and receipt retrieval must be integrated with the final Seller
-and Payments implementation.
+The authenticated Seller also exposes financial authorization, execution,
+confirmation and recovery endpoints. GET /orders/{order_id}/plan returns
+the delivery; /receipt returns the receipt and /result returns the combined
+persisted result. There is no /delivery endpoint in this implementation.
 
 Order creation must use stable idempotency keys.
 
 ## Payments Integration
 
-The Buyer will use an adapter to delegate financial operations to
-Payments.
+Buyer uses buyer/adapters/payment_client.py for authenticated HTTP calls to
+Seller. Identity comes from the access JWT and persisted ownership data.
+Seller checks task access and reconstructs the order intent from the stored
+Buyer decision; the caller cannot choose arbitrary payment terms.
 
-Proposed logical operations:
+The integrated sequence is:
 
-- request_authorization
-- execute_payment
-- get_payment_status
-- reconcile_payment
-- get_delivery
-- get_receipt
+1. Configure the company's operator-controlled budget policy.
+2. Create or recover the order with its stable Idempotency-Key.
+3. Issue authorization; request explicit owner approval when required.
+4. Prepare a persisted payment attempt through POST /orders/{order_id}/execute.
+5. Invoke the private signer synchronously with access_token, order_id and
+   authorization_id. The signer validates persisted state and atomically
+   claims authorization before KMS signing.
+6. Process x402 requirements/signature and persist exclusive submission state
+   before calling the facilitator. Record the resulting transaction hash.
+7. POST /orders/{order_id}/confirm independently verifies the transfer and
+   atomically persists financial consumption, fulfilled order, plan and receipt.
+8. Retrieve the same result without another signature, settlement or delivery.
 
-These names describe required capabilities, not implemented interfaces.
-The transport and concrete signatures require team agreement.
-
-The Buyer must not implement a second payment execution mechanism.
+The signer has no public HTTP URL. Seller uses PAYMENTS_SIGNING_FUNCTION_ARN
+and IAM InvokeFunction access; it has no direct KMS signing permission.
+The client does not automatically repeat signing after a timeout.
 
 ## Payment Protocol
 
@@ -110,10 +121,14 @@ separate.
 
 ## Transaction Lifecycle
 
-Nominal order lifecycle:
+The order begins at awaiting_authorization. Preparing checkout records
+awaiting_payment; a claimed signing attempt records payment_pending.
+Successful verification and fulfillment persist fulfilled. The schema also
+accepts paid, but callers must not depend on observing that intermediate state.
 
-awaiting_authorization -> awaiting_payment -> payment_pending ->
-paid -> fulfilled
+Checkout phases:
+
+prepared -> claimed -> submitting -> submitted -> confirmed
 
 Authorization, payment and order states must remain consistent with the
 shared contracts.
@@ -135,30 +150,26 @@ When confirmation is lost:
 
 Never initiate another payment solely because a response was lost.
 
-## Existing Technical Evidence
+## Validation and Remaining Work
 
-Payments commit 18b632b contains a technical purchase prototype using
-AWS KMS, x402 and Base Sepolia.
+Two AWS-hosted purchases completed with confirmed Base Sepolia settlement:
+one automatic and one requiring explicit human approval. Plans and receipts
+were persisted, and repeated confirmation returned the same result.
 
-The committed receipt reports a confirmed payment of one testnet USDC
-for the ec2-16 optimization plan.
+Automated suites cover lost responses, nonce-based reconciliation,
+concurrent execution and persistence failures. An induced confirmation loss
+was not demonstrated on AWS. Existing transaction references and exact test
+scope are recorded in [technical validation](../technical-validation.md).
 
-This evidence has been reviewed locally but has not been independently
-verified against the blockchain during this architecture stage.
+A new company requires an explicitly provisioned policy. The identical
+CLOUDWISE_FINANCIAL_POLICIES configuration must be applied to Seller and
+signer. Policy changes require a new version and retain the same budget_id
+when continuing the existing budget. Confirmed spending and reservations
+must be preserved. The authenticated budget configure operation activates
+that policy in persistent state; Buyer calls it before preparing a purchase.
 
-The technical prototype is not yet the final authenticated,
-multi-user integration.
-
-## Remaining Integration Work
-
-- Dynamic task, order, authorization and payment identifiers.
-- Authenticated user and company ownership.
-- Durable budget enforcement across processes.
-- Reusable Payments interface.
-- AWS-hosted Seller and Payments runtime.
-- Delivery retrieval and consumption by the Buyer.
-- Confirmation-loss recovery demonstration.
-- Compatible dependency versions and integrated tests.
+Remaining delivery activities are business evaluation, final frontend build
+publication confirmation and presentation material.
 
 ## Demonstration Scenarios
 

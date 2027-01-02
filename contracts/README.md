@@ -5,7 +5,7 @@ Esta pasta define como as partes do CloudWise trocam informações.
 
 ## O que foi feito
 
-- Documentamos a proposta de comunicação entre o agente comprador,
+- Documentamos a comunicação implementada entre o agente comprador,
   o vendedor e o módulo de pagamentos.
 - Definimos o formato de uma oferta de plano de adequação AWS.
 - Separamos o custo mensal estimado da infraestrutura do preço
@@ -16,7 +16,7 @@ Esta pasta define como as partes do CloudWise trocam informações.
 ## Arquivos
 
 - seller-payments-v1.md: descreve ofertas, pedidos, autorizações,
-  pagamentos, entregas e pontos que precisam de alinhamento.
+  pagamentos, entregas e regras de aplicação.
 - offer.schema.json: funciona como um formulário com regras,
   indicando os campos obrigatórios e os valores aceitos em uma oferta.
 
@@ -30,11 +30,11 @@ o outro representa o preço da compra demonstrada.
 
 ## Estado atual
 
-A documentação e o formato da oferta foram criados.
-O arquivo JSON foi conferido quanto à sintaxe.
-
-Ainda falta validar ofertas de exemplo, alinhar as pendências
-com a equipe e implementar os endpoints.
+Os esquemas e exemplos são usados pelos componentes integrados.
+Autenticação Cognito, pedidos, autorização, checkout, confirmação e
+recuperação estão implementados. Compras automática e com aprovação humana
+foram validadas na AWS; [as evidências](../docs/technical-validation.md)
+distinguem esses exercícios dos testes automatizados.
 
 Esses arquivos não executam pagamentos nem alteram recursos AWS.
 
@@ -65,9 +65,10 @@ um pedido sem escolher livremente o preço ou o destinatário.
 Os esquemas conferem o preenchimento dos dados. O backend também
 precisa aplicar as regras de segurança, orçamento e compatibilidade.
 
-Os contratos são uma proposta para revisão da equipe.
-A autenticação e os endpoints de checkout ainda precisam
-ser alinhados antes da integração.
+Os contratos são a referência da integração atual. Alterações exigem
+revisão dos consumidores e testes. Consulte também os contratos de
+[empresa](company-ownership-v1.md), [autorização](payment-authorization-v1.md)
+e [checkout](payment-checkout-v1.md).
 
 ## Validação realizada
 

@@ -2,20 +2,25 @@
 
 ## Status
 
-Proposed security architecture. Controls require implementation and
-automated validation.
+Implemented security controls for the AWS-hosted MVP.
+Evidence and the distinction between AWS exercises and automated tests
+are recorded in [technical validation](../technical-validation.md).
 
 ## Authentication
 
-Amazon Cognito User Pools will authenticate application users.
+The frontend uses Amazon Cognito User Pools with a public app client, no
+client secret and SRP through AWS Amplify Auth. It forwards access tokens to
+Buyer; Buyer forwards the authenticated access token to Seller.
 
-The frontend will use a public application client without a client
-secret and the Authorization Code flow with PKCE.
+Buyer and Seller use Lambda Function URLs. Their protected FastAPI routes
+validate the JWT signature through Cognito JWKS, issuer, expiration,
+required claims, access-token usage and client_id in the Python backend.
+The private signer independently validates the access token.
 
-API Gateway will validate access tokens using a JWT authorizer.
-
-Protected routes must enforce the expected issuer, client or audience,
-token validity, access token usage and required scopes.
+API Gateway, a Gateway JWT authorizer and an OAuth redirect/PKCE login flow
+are not used in this implementation. Health and catalog endpoints are
+public. The standalone Buyer POST /analysis route is development-only;
+production analysis uses authenticated task creation.
 
 ## Identity and Tenant Isolation
 
@@ -74,8 +79,15 @@ environment files, containers or frontend applications.
 The Buyer signing key policy explicitly restricts signing to the
 dedicated PaymentRole.
 
-The final Payments runtime must use an authorized role assumption
-path without weakening the existing key policy.
+The private signing Lambda runs directly with PaymentRole temporary
+credentials. Its trust permits the Lambda service. The role policy allows
+kms:Sign on the Buyer key only with the exact unqualified signer ARN in
+lambda:SourceFunctionArn and explicitly denies absent or different sources.
+Buyer and Seller have a permissions boundary denying direct signing,
+role assumption and IAM administration. Seller may invoke the signer; the
+worker still enforces persisted identity, order and authorization checks.
+The source-function condition belongs to the IAM identity policy; the KMS
+key policy separately denies signing outside PaymentRole.
 
 The language model and frontend must not receive direct KMS signing
 permissions.
@@ -131,4 +143,7 @@ CodeQL, Semgrep, secret scanning and dependency security controls
 support the development process.
 
 Security claims must be supported by executed tests and reviewed
-deployment evidence.
+deployment evidence. IAM simulation is not a live denied KMS request.
+When source-function simulation diverges from runtime behavior, retain the
+limitation and use inspected policies plus existing CloudTrail Sign events
+for the positive runtime evidence; do not weaken conditions to pass a simulation.
